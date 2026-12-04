@@ -87,3 +87,5 @@ SseNotifications (20261203) | SSE notifications, part 1 (RFP ticket stream, opti
 SseNotifications WebSocket (20261203) | WebSocket compliance chat, part 2 (token stream, interrupt, reconnect) | 2026-12-03 | complete | 7/7 Pass | [Results/SseNotifications-20261203-websocket.md](./Results/SseNotifications-20261203-websocket.md)
 
 OwaspTop10 (20261203) | Web vulnerability audit and remediation (OWASP Top 10) | 2026-12-03 | complete | 6/6 Pass | [Results/OwaspTop10-20261203.md](./Results/OwaspTop10-20261203.md)
+
+NistSecurityPractices (20261203) | NIST security practices for AI integration (inventory, injection, rate limit, confirmation) | 2026-12-03 | complete | 8/8 Pass | [Results/NistSecurityPractices-20261203.md](./Results/NistSecurityPractices-20261203.md)

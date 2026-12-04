@@ -121,6 +121,6 @@ def resume_department(ticket_id: str, department_id: str, payload: object) -> st
             outgoing={"resumed": department_id},
             thread_id=parent_thread(ticket_id),
         )
-        persist.try_finalize(ticket_id, event)
+        persist.store_final_document(ticket_id, event)
         current = store.get_ticket(ticket_id)
         return current.status if current is not None else "skipped"

@@ -163,7 +163,7 @@ def converge(state: ParentState) -> dict:
         outgoing={"source": "parent"},
         thread_id=parent_thread(ticket_id),
     )
-    done = persist.try_finalize(ticket_id, event)
+    done = persist.store_final_document(ticket_id, event)
     event = dict(event)
     event["output"] = '{"done": ' + ("true" if done else "false") + "}"
     return {"trace": [event]}

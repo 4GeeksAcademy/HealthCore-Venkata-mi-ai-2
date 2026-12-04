@@ -1,12 +1,16 @@
 # HealthCore — Progress
 
 **Last updated:** 2026-12-03  
-**Latest stamped plan:** [HC-MS10-PLAN-142](./plans/HC-MS10-PLAN-142-20261203-owasp-top10-eval-save.md) (`implemented`, MS10, docs)  
-**Prior plan stamp:** [HC-MS10-PLAN-141](./plans/HC-MS10-PLAN-141-20261203-owasp-top10-audit.md) (`implemented`, MS10, implementation)  
-**Prior completed stamp:** [HC-MS10-PLAN-138](./plans/HC-MS10-PLAN-138-20261203-websocket-chat-plan.md) (`planned`, MS10, planning)  
+**Latest stamped plan:** [HC-MS10-PLAN-144](./plans/HC-MS10-PLAN-144-20261203-nist-security-eval-save.md) (`implemented`, MS10, docs)  
+**Prior plan stamp:** [HC-MS10-PLAN-143](./plans/HC-MS10-PLAN-143-20261203-nist-security-practices.md) (`implemented`, MS10, implementation)  
+**Prior completed stamp:** [HC-MS10-PLAN-142](./plans/HC-MS10-PLAN-142-20261203-owasp-top10-eval-save.md) (`implemented`, MS10, docs)  
 **Latest milestone eval:** [MS5_Project_Eval](./evaluations/MS5_Project_Eval.md) (`complete` — official rubric **8/8 Pass**, re-run 2026-09-11 ORM-first)
 
 ## Today’s update (2026-12-03)
+
+**NIST security practices eval save (PLAN-144):** Human approved. Official rubric **8/8 Pass**: [Results/NistSecurityPractices-20261203.md](./evaluations/Results/NistSecurityPractices-20261203.md). Does not replace the OWASP, SSE, WebSocket, or RFP approval files from today. Does not close MS10. The human commits.
+
+**NIST security practices (PLAN-143):** The report is [`docs/security/nist-security-practices.md`](../docs/security/nist-security-practices.md). It lists every AI component with an owner and maps HIPAA (60 days, BAA) and UK GDPR (ICO within 72 hours, DPA). `POST /agent/query` and `POST /knowledge/query` allow 30 calls per minute per staff user. A blocked knowledge question never calls the model. Desk memory and the RFP final document still require a person. Pytest for the NIST file plus knowledge, agent, guardrails, memory, and RFP approval: **73 passed**. The backoffice Jest file was not run (`node_modules` is not installed). Human approved the rubric under PLAN-144. Does not close MS10. The human commits.
 
 **OWASP Top 10 eval save (PLAN-142):** Human approved. Official rubric **6/6 Pass**: [Results/OwaspTop10-20261203.md](./evaluations/Results/OwaspTop10-20261203.md). Does not replace the SSE, WebSocket, or RFP approval files from today. Does not close MS10. The human commits.
 
@@ -212,6 +216,7 @@
 
 | Area | Status |
 |------|--------|
+| NIST security practices | **Implemented** (PLAN-143) — inventory, rate limit, knowledge input check, confirmation gate; eval → [Results/NistSecurityPractices-20261203.md](./evaluations/Results/NistSecurityPractices-20261203.md) (**8/8 Pass**). Does not close MS10. |
 | OWASP Top 10 audit | **Implemented** (PLAN-141) — host baseline plus critical fixes; eval → [Results/OwaspTop10-20261203.md](./evaluations/Results/OwaspTop10-20261203.md) (**6/6 Pass**). Does not close MS10. |
 | WebSocket compliance chat (Part 2) | **Implemented** (PLAN-138–139) — JWT socket, `token_chunk`, interrupt, reconnect on `session_id`; eval → [Results/SseNotifications-20261203-websocket.md](./evaluations/Results/SseNotifications-20261203-websocket.md) (**7/7 Pass**). Does not close MS10. |
 | SSE notifications (Part 1) | **Implemented** (PLAN-135–136) — JWT SSE for `rfp_ticket_created` and optional `kpi_threshold_alert`; eval → [Results/SseNotifications-20261203.md](./evaluations/Results/SseNotifications-20261203.md) (**6/6 Pass**). Does not close MS10. |

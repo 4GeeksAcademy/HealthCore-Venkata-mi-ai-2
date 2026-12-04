@@ -19,6 +19,7 @@ const SAFE_API_DETAILS = new Set([
   "Service temporarily unavailable. Please try again.",
   "Internal server error",
   "Invalid request. Please check the submitted data.",
+  "The assistant is receiving too many questions. Please wait a minute and try again.",
   "Candidate not found.",
   "Note not found.",
   "Note content is required.",
@@ -59,6 +60,9 @@ export function messageForHttpStatus(status: number): string {
   }
   if (status === 422) {
     return "Please check the form fields and try again.";
+  }
+  if (status === 429) {
+    return "The assistant is receiving too many questions. Please wait a minute and try again.";
   }
   if (status === 503) {
     return "The service is temporarily unavailable. Please try again.";

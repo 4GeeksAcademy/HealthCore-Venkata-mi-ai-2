@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from ..guardrails.irreversible import require_human_confirmation
 from .phi import PhiScan, phi_scan, redact
 
 TTL_DAYS = {
@@ -350,12 +351,15 @@ class MemoryStore:
         originating_message: str,
         detail: str,
         now: datetime,
+        human_confirmed: bool = True,
     ) -> MemoryFact | None:
         """Write a fact only for an approve or edit that still passes the PHI gate.
 
         Returns None when the text is no longer safe to store. The pending row
         is cleared either way, and the audit row records the outcome.
+        A missing human confirmation raises ConfirmationRequired before any write.
         """
+        require_human_confirmation("store_desk_memory", human_confirmed)
         scan = phi_scan(text)
         if scan.hit:
             self.reject_pending(

@@ -56,6 +56,9 @@ def _isolate_persistence(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(incidents_store, "DB_PATH", incidents_dir / "incidents.json")
 
     get_settings.cache_clear()
+    from app.core.rate_limit import model_rate_limiter
+
+    model_rate_limiter.reset()
     reset_engine()
     from app.notifications.hub import hub
     from app.chat.service import reset as reset_chat

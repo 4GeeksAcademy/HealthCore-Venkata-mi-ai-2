@@ -8,7 +8,7 @@ from .canned import (
     PERSONAL_TASK_REFUSAL,
     SYSTEM_LEAK_REFUSAL,
 )
-from .external import isolate_context_block, sanitize_external_text
+from .external import isolate_context_block, sanitize_external_text, sanitize_tool_payload
 from .input import InputDecision, classify_input
 from .output import OutputDecision, validate_output
 from .store import GuardrailStore
@@ -26,5 +26,6 @@ __all__ = [
     "classify_input",
     "isolate_context_block",
     "sanitize_external_text",
+    "sanitize_tool_payload",
     "validate_output",
 ]

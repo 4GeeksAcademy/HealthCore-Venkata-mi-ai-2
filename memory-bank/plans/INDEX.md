@@ -293,6 +293,10 @@ Format per line:
 
 142 | HC-MS10-PLAN-142 | MS10 | 2026-12-03 | Save OWASP Top 10 Rubric Evaluation | implemented | docs | [HC-MS10-PLAN-142-20261203-owasp-top10-eval-save.md](./HC-MS10-PLAN-142-20261203-owasp-top10-eval-save.md)
 
+143 | HC-MS10-PLAN-143 | MS10 | 2026-12-03 | NIST Security Practices for HealthCore AI | implemented | implementation | [HC-MS10-PLAN-143-20261203-nist-security-practices.md](./HC-MS10-PLAN-143-20261203-nist-security-practices.md)
+
+144 | HC-MS10-PLAN-144 | MS10 | 2026-12-03 | Save NIST Security Practices Rubric Evaluation | implemented | docs | [HC-MS10-PLAN-144-20261203-nist-security-eval-save.md](./HC-MS10-PLAN-144-20261203-nist-security-eval-save.md)
+
 ## Naming note
 
 From sequence **003** onward, filenames must include the milestone token: `HC-MS{N}-PLAN-{NNN}-...`. Sequences 001–002 keep legacy `HC-PLAN-*` names and are attributed to **MS4**.

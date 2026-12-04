@@ -21,7 +21,7 @@ from pydantic import ValidationError  # noqa: E402
 from data.pipelines import rag  # noqa: E402
 
 from .guardrails.canned import CASUAL_REDIRECT_SUFFIX  # noqa: E402
-from .guardrails.external import sanitize_external_text  # noqa: E402
+from .guardrails.external import sanitize_external_text, sanitize_tool_payload  # noqa: E402
 from .guardrails.input import classify_input  # noqa: E402
 from .guardrails.output import validate_output  # noqa: E402
 from .planner import SourcePlanner  # noqa: E402
@@ -135,7 +135,19 @@ def make_plan_node(deps: AgentDependencies) -> Callable[[AgentState], AgentState
 
 
 def _tool_result(tool: str, request: dict[str, Any], output: Any) -> ToolResult:
-    return {"tool": tool, "status": output.status, "input": request, "output": output.model_dump(mode="json")}
+    raw_output = output.model_dump(mode="json")
+    try:
+        safe_input = sanitize_tool_payload(request)
+        safe_output = sanitize_tool_payload(raw_output)
+    except Exception:
+        logger.warning("Tool result sanitize skipped (%s)", tool)
+        safe_input = request
+        safe_output = raw_output
+    if not isinstance(safe_input, dict):
+        safe_input = request
+    if not isinstance(safe_output, dict):
+        safe_output = raw_output
+    return {"tool": tool, "status": output.status, "input": safe_input, "output": safe_output}
 
 
 def make_ticket_node(deps: AgentDependencies) -> Callable[[AgentState], AgentState]:

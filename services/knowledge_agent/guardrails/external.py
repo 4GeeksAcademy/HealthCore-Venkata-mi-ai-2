@@ -28,6 +28,36 @@ def sanitize_external_text(text: str) -> str:
     return body.strip()
 
 
+def sanitize_tool_payload(value: Any) -> Any:
+    """Sanitize string fields in a tool request or result. Non-text values stay.
+
+    One field that cannot be cleaned is omitted. The rest of the payload remains
+    so a single bad value does not fail the agent run.
+    """
+    if isinstance(value, str):
+        try:
+            return sanitize_external_text(value)
+        except Exception:
+            return ""
+    if isinstance(value, dict):
+        cleaned: dict[Any, Any] = {}
+        for key, item in value.items():
+            try:
+                cleaned[key] = sanitize_tool_payload(item)
+            except Exception:
+                continue
+        return cleaned
+    if isinstance(value, list):
+        cleaned_list: list[Any] = []
+        for item in value:
+            try:
+                cleaned_list.append(sanitize_tool_payload(item))
+            except Exception:
+                continue
+        return cleaned_list
+    return value
+
+
 def isolate_context_block(chunks: list[dict[str, Any]]) -> str:
     """Format retrieved chunks as delimited untrusted data for the user message."""
     if not chunks:

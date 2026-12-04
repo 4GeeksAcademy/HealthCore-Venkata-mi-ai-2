@@ -53,4 +53,16 @@ describe("messageForHttpStatus", () => {
   test("returns generic retry copy for an unknown status", () => {
     expect(messageForHttpStatus(418)).toBe("Something went wrong. Please try again.");
   });
+
+  test("returns the wait copy for 429", () => {
+    expect(messageForHttpStatus(429)).toBe(
+      "The assistant is receiving too many questions. Please wait a minute and try again.",
+    );
+    expect(
+      sanitizeApiDetail(
+        429,
+        "The assistant is receiving too many questions. Please wait a minute and try again.",
+      ),
+    ).toBe("The assistant is receiving too many questions. Please wait a minute and try again.");
+  });
 });

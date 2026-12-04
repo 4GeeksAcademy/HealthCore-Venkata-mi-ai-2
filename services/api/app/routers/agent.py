@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from app.chat.bus import bus
 from app.chat.service import accept_text, interrupt
 from app.chat.store import store
+from app.core.rate_limit import enforce_model_rate_limit
 from app.core.security import decode_access_token
 from app.deps.auth import get_current_user
 from app.stores import auth_store
@@ -78,6 +79,7 @@ def post_agent_query(
     _user: dict = Depends(get_current_user),
     runner: Any = Depends(get_agent_runner),
 ) -> AgentAnswer:
+    enforce_model_rate_limit(_user)
     agent = _agent_package()
     access = importlib.import_module("knowledge_agent.tools.access")
     role_token = access.staff_tool_role.set(_user.get("role"))

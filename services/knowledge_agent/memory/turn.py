@@ -12,10 +12,12 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
 import sqlite3
 
+from ..guardrails.irreversible import ConfirmationRequired, require_human_confirmation
 from .assess import MemoryProposal, assess_message, clean_fact, is_remember_request, match_proposal, policy_conflict
 from .classify import CONFIDENCE_THRESHOLD, classify_decision
 from .phi import phi_scan, redact
@@ -58,6 +60,16 @@ def normalize_actor(value: str | None) -> str:
     if value and _ACTOR.fullmatch(value):
         return value
     return "staff:unknown"
+
+
+def commit_desk_memory(store: Any, *, confirmed: bool, pending: Any, **kwargs: Any) -> Any:
+    """Write desk memory only after a person confirms. A missing yes returns None."""
+    try:
+        require_human_confirmation("store_desk_memory", confirmed)
+    except ConfirmationRequired:
+        logger.info("Desk memory not stored (confirmation required)")
+        return None
+    return store.commit_approved(pending, human_confirmed=confirmed, **kwargs)
 
 
 def join_parts(*parts: str) -> str:
@@ -160,8 +172,10 @@ class MemoryCoordinator:
             elif decision.label == "edit":
                 return self._apply_edit(pending, decision.edited_fact or "", message, actor_id, now, lead)
             else:
-                fact = self.store.commit_approved(
-                    pending,
+                fact = commit_desk_memory(
+                    self.store,
+                    confirmed=True,
+                    pending=pending,
                     actor_id=actor_id,
                     text=pending.text,
                     event="approved",
@@ -169,8 +183,12 @@ class MemoryCoordinator:
                     detail=f"label=approve confidence={decision.confidence:.2f}",
                     now=now,
                 )
-                lead = join_parts(lead, APPROVE_LEAD if fact else PHI_REFUSAL)
-                event = "approved" if fact else "phi_blocked"
+                if fact is None:
+                    lead = join_parts(lead, PHI_REFUSAL)
+                    event = "phi_blocked"
+                else:
+                    lead = join_parts(lead, APPROVE_LEAD)
+                    event = "approved"
                 graph_question = decision.follow_up
                 final_answer = None if decision.follow_up else lead
 
@@ -233,8 +251,10 @@ class MemoryCoordinator:
                 final_answer=PHI_REFUSAL if edit_scan.hit else POLICY_REFUSAL,
                 trace_question="[redacted]" if edit_scan.hit else "[decision]",
             )
-        fact = self.store.commit_approved(
-            pending,
+        fact = commit_desk_memory(
+            self.store,
+            confirmed=True,
+            pending=pending,
             actor_id=actor_id,
             text=edited,
             event="edited",

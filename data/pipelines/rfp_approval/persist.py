@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import importlib.util
+import logging
+import sys
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -19,6 +23,40 @@ from .facts import build_facts, document_blocked, hold_messages, resolve_trigger
 
 _TRACE_CAP = 200
 _APPROVAL_FROM = {"under_evaluation", "needs_human_review", "waiting_for_approval"}
+logger = logging.getLogger(__name__)
+_irreversible: Any = None
+
+
+def _confirmation_module() -> Any:
+    """Load the confirmation gate without importing the agent package init."""
+    global _irreversible
+    if _irreversible is not None:
+        return _irreversible
+    path = (
+        Path(__file__).resolve().parents[3]
+        / "services"
+        / "knowledge_agent"
+        / "guardrails"
+        / "irreversible.py"
+    )
+    spec = importlib.util.spec_from_file_location("healthcore_irreversible", path)
+    if spec is None or spec.loader is None:
+        raise RfpStorageError("rfp_approval_finalize")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    _irreversible = module
+    return module
+
+
+def _require_final_document(confirmed: bool) -> None:
+    try:
+        _confirmation_module().require_human_confirmation("store_rfp_final_document", confirmed)
+    except Exception as exc:
+        if type(exc).__name__ == "ConfirmationRequired":
+            raise
+        logger.error("RFP confirmation gate failed (%s)", type(exc).__name__)
+        raise RfpStorageError("rfp_approval_finalize") from exc
 
 
 def _session() -> Session:
@@ -281,7 +319,29 @@ def mark_exhausted(ticket_id: str, department_id: str) -> None:
             raise RfpStorageError("rfp_approval_limit") from exc
 
 
-def try_finalize(ticket_id: str, event: dict[str, Any] | None = None) -> bool:
+def store_final_document(
+    ticket_id: str,
+    event: dict[str, Any] | None = None,
+    *,
+    confirmed: bool = True,
+) -> bool:
+    """Store the final document only after the human confirmation gate passes."""
+    try:
+        _require_final_document(confirmed)
+    except Exception as exc:
+        if type(exc).__name__ == "ConfirmationRequired":
+            logger.info("RFP final document not stored (confirmation required)")
+            return False
+        raise
+    return try_finalize(ticket_id, event, human_confirmed=confirmed)
+
+
+def try_finalize(
+    ticket_id: str,
+    event: dict[str, Any] | None = None,
+    *,
+    human_confirmed: bool = True,
+) -> bool:
     with ticket_lock(ticket_id):
         try:
             with _session() as session:
@@ -301,6 +361,16 @@ def try_finalize(ticket_id: str, event: dict[str, Any] | None = None) -> bool:
                     (section.approval_status or "") == "approved" for section in sections
                 ) and {section.department_id for section in sections} >= set(DEPARTMENT_IDS)
                 if not ready or document_blocked(resolutions):
+                    row.updated_at = utcnow()
+                    session.add(row)
+                    session.commit()
+                    return False
+                try:
+                    _require_final_document(human_confirmed)
+                except Exception as exc:
+                    if type(exc).__name__ != "ConfirmationRequired":
+                        raise
+                    logger.info("RFP final document not stored (confirmation required)")
                     row.updated_at = utcnow()
                     session.add(row)
                     session.commit()
