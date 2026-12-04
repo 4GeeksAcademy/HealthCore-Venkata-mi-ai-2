@@ -22,9 +22,10 @@ def _valid_event(**overrides: object) -> dict:
     return base
 
 
-def test_telemetry_batch_stores_valid_events(client: TestClient) -> None:
+def test_telemetry_batch_stores_valid_events(client: TestClient, auth_headers: dict[str, str]) -> None:
     response = client.post(
         "/telemetry/events",
+        headers=auth_headers,
         json={
             "events": [
                 _valid_event(),
@@ -52,9 +53,10 @@ def test_telemetry_batch_stores_valid_events(client: TestClient) -> None:
     assert by_type["login_failed"].tags["reason"] == "invalid_credentials"
 
 
-def test_telemetry_mixed_batch_partial_accept(client: TestClient) -> None:
+def test_telemetry_mixed_batch_partial_accept(client: TestClient, auth_headers: dict[str, str]) -> None:
     response = client.post(
         "/telemetry/events",
+        headers=auth_headers,
         json={
             "events": [
                 _valid_event(event_type="inbound_order_created", properties={"sku": "SKU-1", "quantity": 2}),
@@ -91,11 +93,14 @@ def _event(event_type: str, stamp: str, **properties: object) -> dict:
     }
 
 
-def test_telemetry_report_groups_operational_metrics(client: TestClient) -> None:
+def test_telemetry_report_groups_operational_metrics(
+    client: TestClient, auth_headers: dict[str, str]
+) -> None:
     day = "2026-09-28T12:00:00+00:00"
     later = "2026-09-28T12:05:00+00:00"
     response = client.post(
         "/telemetry/events",
+        headers=auth_headers,
         json={
             "events": [
                 _event("section_viewed", day, path="/inventory"),
@@ -111,6 +116,7 @@ def test_telemetry_report_groups_operational_metrics(client: TestClient) -> None
 
     report = client.get(
         "/telemetry/report",
+        headers=auth_headers,
         params={"start_date": "2026-09-28T00:00:00+00:00", "end_date": "2026-09-29T00:00:00+00:00"},
     )
     assert report.status_code == 200
@@ -135,7 +141,9 @@ def test_telemetry_report_groups_operational_metrics(client: TestClient) -> None
     assert failure_row["failure_rate"] == 0.5
 
 
-def test_telemetry_report_uses_cache(client: TestClient, monkeypatch) -> None:
+def test_telemetry_report_uses_cache(
+    client: TestClient, auth_headers: dict[str, str], monkeypatch
+) -> None:
     import app.routers.telemetry as telemetry_router
 
     calls = {"n": 0}
@@ -148,16 +156,19 @@ def test_telemetry_report_uses_cache(client: TestClient, monkeypatch) -> None:
 
     monkeypatch.setattr(analysis, "events_per_day", counted)
     params = {"start_date": "2026-09-01T00:00:00+00:00", "end_date": "2026-09-02T00:00:00+00:00"}
-    first = client.get("/telemetry/report", params=params)
-    second = client.get("/telemetry/report", params=params)
+    first = client.get("/telemetry/report", headers=auth_headers, params=params)
+    second = client.get("/telemetry/report", headers=auth_headers, params=params)
     assert first.status_code == 200
     assert second.json() == first.json()
     assert calls["n"] == 1
 
 
-def test_telemetry_report_rejects_bad_window(client: TestClient) -> None:
+def test_telemetry_report_rejects_bad_window(
+    client: TestClient, auth_headers: dict[str, str]
+) -> None:
     response = client.get(
         "/telemetry/report",
+        headers=auth_headers,
         params={"start_date": "2026-09-02T00:00:00+00:00", "end_date": "2026-09-01T00:00:00+00:00"},
     )
     assert response.status_code == 422

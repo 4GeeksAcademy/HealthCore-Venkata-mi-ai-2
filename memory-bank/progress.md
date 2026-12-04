@@ -1,12 +1,16 @@
 # HealthCore — Progress
 
 **Last updated:** 2026-12-03  
-**Latest stamped plan:** [HC-MS10-PLAN-140](./plans/HC-MS10-PLAN-140-20261203-websocket-chat-eval-save.md) (`implemented`, MS10, docs)  
-**Prior plan stamp:** [HC-MS10-PLAN-139](./plans/HC-MS10-PLAN-139-20261203-websocket-chat-impl.md) (`implemented`, MS10, implementation)  
+**Latest stamped plan:** [HC-MS10-PLAN-142](./plans/HC-MS10-PLAN-142-20261203-owasp-top10-eval-save.md) (`implemented`, MS10, docs)  
+**Prior plan stamp:** [HC-MS10-PLAN-141](./plans/HC-MS10-PLAN-141-20261203-owasp-top10-audit.md) (`implemented`, MS10, implementation)  
 **Prior completed stamp:** [HC-MS10-PLAN-138](./plans/HC-MS10-PLAN-138-20261203-websocket-chat-plan.md) (`planned`, MS10, planning)  
 **Latest milestone eval:** [MS5_Project_Eval](./evaluations/MS5_Project_Eval.md) (`complete` — official rubric **8/8 Pass**, re-run 2026-09-11 ORM-first)
 
 ## Today’s update (2026-12-03)
+
+**OWASP Top 10 eval save (PLAN-142):** Human approved. Official rubric **6/6 Pass**: [Results/OwaspTop10-20261203.md](./evaluations/Results/OwaspTop10-20261203.md). Does not replace the SSE, WebSocket, or RFP approval files from today. Does not close MS10. The human commits.
+
+**OWASP Top 10 audit (PLAN-141):** Host baseline forbids root SSH, adds `healthcore-ops`, splits code, logs, and secrets, and allows only ports 22, 80, and 443. Critical fixes: telemetry report and operational writes need a staff token, staff directory reads are admin-or-self, desk role cannot call ticket or inventory tools, Flower requires basic auth, and data/admin ports bind to loopback. Report: [`docs/security/owasp-top10-audit.md`](../docs/security/owasp-top10-audit.md). Pytest OWASP set **36 passed**; chat, tools, and graph **71 passed**. The Windows workstation was not the Linux host, so `sshd` and `ufw` were not applied there. Human approved the rubric under PLAN-142. Does not close MS10. The human commits.
 
 **WebSocket chat eval save (PLAN-140):** Human approved. Official rubric **7/7 Pass**: [Results/SseNotifications-20261203-websocket.md](./evaluations/Results/SseNotifications-20261203-websocket.md). Part 1 stays [Results/SseNotifications-20261203.md](./evaluations/Results/SseNotifications-20261203.md) at **6/6 Pass**. Does not close MS10. The human commits.
 
@@ -208,6 +212,7 @@
 
 | Area | Status |
 |------|--------|
+| OWASP Top 10 audit | **Implemented** (PLAN-141) — host baseline plus critical fixes; eval → [Results/OwaspTop10-20261203.md](./evaluations/Results/OwaspTop10-20261203.md) (**6/6 Pass**). Does not close MS10. |
 | WebSocket compliance chat (Part 2) | **Implemented** (PLAN-138–139) — JWT socket, `token_chunk`, interrupt, reconnect on `session_id`; eval → [Results/SseNotifications-20261203-websocket.md](./evaluations/Results/SseNotifications-20261203-websocket.md) (**7/7 Pass**). Does not close MS10. |
 | SSE notifications (Part 1) | **Implemented** (PLAN-135–136) — JWT SSE for `rfp_ticket_created` and optional `kpi_threshold_alert`; eval → [Results/SseNotifications-20261203.md](./evaluations/Results/SseNotifications-20261203.md) (**6/6 Pass**). Does not close MS10. |
 | RFP approval (Part 3) | **Implemented** (PLAN-131–132) — per-department interrupt, briefing arbitration, final document on `done`; eval → [Results/RfpApproval-20261203.md](./evaluations/Results/RfpApproval-20261203.md) (**12/12 Pass**). Does not close MS9. |

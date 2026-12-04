@@ -3,6 +3,8 @@
  * Envelope fields are added here. Callers pass event_type and allowlisted properties.
  */
 
+import { getAuthToken } from "@/lib/auth-storage";
+
 const SCHEMA_VERSION = "1.0.0";
 const FLUSH_MS = 10_000;
 const MAX_BATCH = 20;
@@ -221,13 +223,20 @@ function scheduleFlush(): void {
   }, FLUSH_MS);
 }
 
+function batchHeaders(): Record<string, string> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const token = getAuthToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
 async function postBatch(events: Envelope[]): Promise<boolean> {
   const url = endpoint();
   if (!url) return false;
   try {
     const response = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: batchHeaders(),
       body: JSON.stringify({ events }),
       keepalive: true,
     });
@@ -246,7 +255,7 @@ async function flush(mode: "fetch" | "beacon"): Promise<void> {
   }
   const url = endpoint();
   if (!url) return;
-  if (mode === "beacon" && typeof navigator.sendBeacon === "function") {
+  if (mode === "beacon" && typeof navigator.sendBeacon === "function" && !getAuthToken()) {
     const blob = new Blob([JSON.stringify({ events: batch })], {
       type: "application/json",
     });

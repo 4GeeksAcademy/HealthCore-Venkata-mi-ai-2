@@ -40,6 +40,7 @@ from .tools import (  # noqa: E402
     TicketLookupInput,
     TicketLookupOutput,
 )
+from .tools.access import staff_may_use_tools  # noqa: E402
 from .tools.inventory import TOOL_NAME as INVENTORY_TOOL  # noqa: E402
 from .tools.incidents import TOOL_NAME as TICKET_TOOL  # noqa: E402
 from .tools.mcp_incidents import McpIncidentLookup  # noqa: E402
@@ -140,10 +141,13 @@ def _tool_result(tool: str, request: dict[str, Any], output: Any) -> ToolResult:
 def make_ticket_node(deps: AgentDependencies) -> Callable[[AgentState], AgentState]:
     def lookup_ticket(state: AgentState) -> AgentState:
         request = dict(state["plan"].get("ticket_input") or {})
-        try:
-            output = deps.lookup_ticket(TicketLookupInput.model_validate(request))
-        except ValidationError:
-            output = TicketLookupOutput(status="invalid_input")
+        if not staff_may_use_tools():
+            output = TicketLookupOutput(status="forbidden")
+        else:
+            try:
+                output = deps.lookup_ticket(TicketLookupInput.model_validate(request))
+            except ValidationError:
+                output = TicketLookupOutput(status="invalid_input")
         logger.info("agent ticket_lookup status=%s %s %.0fms", output.status, output.endpoint, output.latency_ms)
         return {"tool_results": [*state.get("tool_results", []), _tool_result(TICKET_TOOL, request, output)]}
 
@@ -153,10 +157,13 @@ def make_ticket_node(deps: AgentDependencies) -> Callable[[AgentState], AgentSta
 def make_inventory_node(deps: AgentDependencies) -> Callable[[AgentState], AgentState]:
     def lookup_inventory(state: AgentState) -> AgentState:
         request = dict(state["plan"].get("inventory_input") or {})
-        try:
-            output = deps.lookup_inventory(InventoryLookupInput.model_validate(request))
-        except ValidationError:
-            output = InventoryLookupOutput(status="invalid_input", endpoint="")
+        if not staff_may_use_tools():
+            output = InventoryLookupOutput(status="forbidden", endpoint="")
+        else:
+            try:
+                output = deps.lookup_inventory(InventoryLookupInput.model_validate(request))
+            except ValidationError:
+                output = InventoryLookupOutput(status="invalid_input", endpoint="")
         logger.info("agent inventory_lookup status=%s %.0fms", output.status, output.latency_ms)
         return {"tool_results": [*state.get("tool_results", []), _tool_result(INVENTORY_TOOL, request, output)]}
 
@@ -174,6 +181,16 @@ FALLBACK_FOLLOW_UP = "Please try again in a moment, or check it directly in the 
 
 def fallback_message(result: ToolResult) -> str:
     status, request = result["status"], result["input"]
+    if status == "forbidden":
+        if result["tool"] == TICKET_TOOL:
+            return (
+                "I can't look up incident tickets with this sign-in. "
+                "A clinic manager can open the incident register."
+            )
+        return (
+            "I can't look up clinic stock with this sign-in. "
+            "A clinic manager can open the inventory register."
+        )
     if result["tool"] == TICKET_TOOL:
         ticket = request.get("ticket_id")
         if status == "invalid_input":

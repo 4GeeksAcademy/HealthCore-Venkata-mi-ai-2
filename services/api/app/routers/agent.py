@@ -79,6 +79,8 @@ def post_agent_query(
     runner: Any = Depends(get_agent_runner),
 ) -> AgentAnswer:
     agent = _agent_package()
+    access = importlib.import_module("knowledge_agent.tools.access")
+    role_token = access.staff_tool_role.set(_user.get("role"))
     try:
         result = runner.run(
             body.question,
@@ -99,6 +101,8 @@ def post_agent_query(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"The knowledge assistant could not complete this request. Reference: {exc.run_id}",
         ) from exc
+    finally:
+        access.staff_tool_role.reset(role_token)
     if result.outcome == "invalid_question":
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=result.answer)
     return AgentAnswer(
@@ -200,14 +204,22 @@ async def chat_ws(
                 if stated and stated != bound:
                     continue
                 actor = f"staff:{staff['id']}"
+                staff_role = str(staff.get("role") or "")
                 if event == "user_message":
-                    await accept_text(bound, str(data.get("text") or ""), runner=runner, actor_id=actor)
+                    await accept_text(
+                        bound,
+                        str(data.get("text") or ""),
+                        runner=runner,
+                        actor_id=actor,
+                        staff_role=staff_role,
+                    )
                 elif event == "interrupt_requested":
                     await interrupt(
                         bound,
                         str(data.get("new_input") or ""),
                         runner=runner,
                         actor_id=actor,
+                        staff_role=staff_role,
                     )
         finally:
             sender.cancel()

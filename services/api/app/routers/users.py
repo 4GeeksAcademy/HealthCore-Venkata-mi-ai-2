@@ -19,6 +19,10 @@ from app.stores import auth_store
 router = APIRouter(prefix="/users", tags=["users"])
 
 
+def _is_admin(current_user: dict) -> bool:
+    return current_user["role"] == UserRole.admin.value
+
+
 @router.post("", response_model=UserWithProfileResponse, status_code=status.HTTP_201_CREATED)
 @router.post("/", response_model=UserWithProfileResponse, status_code=status.HTTP_201_CREATED, include_in_schema=False)
 def create_user(payload: RegisterRequest) -> UserWithProfileResponse:
@@ -41,12 +45,16 @@ def create_user(payload: RegisterRequest) -> UserWithProfileResponse:
 
 @router.get("", response_model=list[UserResponse])
 @router.get("/", response_model=list[UserResponse], include_in_schema=False)
-def list_users(_: dict = Depends(get_current_user)) -> list[UserResponse]:
+def list_users(current_user: dict = Depends(get_current_user)) -> list[UserResponse]:
+    if not _is_admin(current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
     return [UserResponse(**user) for user in auth_store.list_users()]
 
 
 @router.get("/{user_id}", response_model=UserResponse)
-def get_user(user_id: int, _: dict = Depends(get_current_user)) -> UserResponse:
+def get_user(user_id: int, current_user: dict = Depends(get_current_user)) -> UserResponse:
+    if not _is_admin(current_user) and current_user["id"] != user_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
     found = auth_store.get_user_by_id(user_id)
     if found is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")

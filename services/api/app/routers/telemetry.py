@@ -9,12 +9,14 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import HTMLResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import get_settings
 from app.core.errors import StorageError
 from app.core.ttl_cache import TtlCache
+from app.deps.auth import get_current_user
 from app.models.telemetry import TelemetryBatchEnvelope, TelemetryReceived, TelemetryReport
 from app.telemetry.store import bulk_insert_events, get_telemetry_engine, validate_and_partition
 
@@ -23,6 +25,41 @@ report_cache = TtlCache()
 
 router = APIRouter(prefix="/telemetry", tags=["telemetry"])
 logger = logging.getLogger("api.telemetry")
+_optional_bearer = HTTPBearer(auto_error=False)
+
+# Events a browser can send before a staff token exists. Operational events require a JWT.
+_ANONYMOUS_EVENT_TYPES = frozenset(
+    {
+        "login_failed",
+        "login_succeeded",
+        "session_expired",
+        "password_reset_failed",
+        "frontend_error_captured",
+        "page_load_recorded",
+        "web_vital_recorded",
+    }
+)
+_PUBLIC_SECTION_PATHS = frozenset({"/login", "/register", "/forgot-password", "/reset-password"})
+
+
+def _anonymous_event(item: Any) -> bool:
+    if not isinstance(item, dict):
+        return False
+    kind = str(item.get("event_type") or "")
+    if kind == "section_viewed":
+        properties = item.get("properties")
+        path = properties.get("path") if isinstance(properties, dict) else None
+        return path in _PUBLIC_SECTION_PATHS
+    return kind in _ANONYMOUS_EVENT_TYPES
+
+
+def _ingest_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_optional_bearer),
+) -> dict | None:
+    """A present bearer must be valid. A missing bearer is the pre-login sink."""
+    if credentials is None:
+        return None
+    return get_current_user(credentials.credentials)
 
 
 @router.get("/events", response_class=HTMLResponse)
@@ -51,7 +88,16 @@ def describe_events() -> HTMLResponse:
 
 
 @router.post("/events", response_model=TelemetryReceived)
-def receive_events(payload: TelemetryBatchEnvelope) -> TelemetryReceived:
+def receive_events(
+    payload: TelemetryBatchEnvelope,
+    user: dict | None = Depends(_ingest_user),
+) -> TelemetryReceived:
+    if user is None and any(not _anonymous_event(item) for item in payload.events):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     received = len(payload.events)
     rows, rejected = validate_and_partition(payload.events)
     types = [row.event_type for row in rows]
@@ -93,6 +139,7 @@ def _parse_bound(value: str) -> datetime:
 def telemetry_report(
     start_date: str | None = Query(default=None),
     end_date: str | None = Query(default=None),
+    _user: dict = Depends(get_current_user),
 ) -> TelemetryReport:
     """Serve cached operational metrics. The date window is resolved once here."""
     if end_date is None:

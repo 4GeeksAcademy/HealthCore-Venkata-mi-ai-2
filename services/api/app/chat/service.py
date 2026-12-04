@@ -80,7 +80,14 @@ def _tokens(text: str) -> list[str]:
     return [part if index == len(parts) - 1 else part + " " for index, part in enumerate(parts) if part != ""]
 
 
-async def accept_text(session_id: str, text: str, *, runner: Any, actor_id: str) -> None:
+async def accept_text(
+    session_id: str,
+    text: str,
+    *,
+    runner: Any,
+    actor_id: str,
+    staff_role: str | None = None,
+) -> None:
     """Store the staff message and start one assistant turn. Abort a live turn first."""
     cleaned = (text or "").strip()
     if not cleaned:
@@ -103,16 +110,37 @@ async def accept_text(session_id: str, text: str, *, runner: Any, actor_id: str)
         turn = _Turn()
         turn.assistant_id = assistant.message_id
         turn.task = asyncio.create_task(
-            _produce(session_id, assistant.message_id, cleaned, turn.abort, runner, actor_id)
+            _produce(
+                session_id,
+                assistant.message_id,
+                cleaned,
+                turn.abort,
+                runner,
+                actor_id,
+                staff_role,
+            )
         )
         _turns[session_id] = turn
 
 
-async def interrupt(session_id: str, new_input: str, *, runner: Any, actor_id: str) -> None:
+async def interrupt(
+    session_id: str,
+    new_input: str,
+    *,
+    runner: Any,
+    actor_id: str,
+    staff_role: str | None = None,
+) -> None:
     """Stop the live reply. A new input starts a new assistant message."""
     cleaned = (new_input or "").strip()
     if cleaned:
-        await accept_text(session_id, cleaned, runner=runner, actor_id=actor_id)
+        await accept_text(
+            session_id,
+            cleaned,
+            runner=runner,
+            actor_id=actor_id,
+            staff_role=staff_role,
+        )
         return
     async with _lock(session_id):
         await _stop_locked(session_id)
@@ -174,6 +202,7 @@ def _run_agent(
     message_id: str,
     actor_id: str,
     abort: threading.Event,
+    staff_role: str | None,
 ):
     bridge = _bridge()
     control = bridge.StreamControl(
@@ -181,9 +210,12 @@ def _run_agent(
         lambda token: _emit_token(session_id, message_id, token, abort),
     )
     token = bridge.push_control(control)
+    access = importlib.import_module("knowledge_agent.tools.access")
+    role_token = access.staff_tool_role.set(staff_role)
     try:
         return runner.run(question, conversation_id=session_id, actor_id=actor_id)
     finally:
+        access.staff_tool_role.reset(role_token)
         bridge.pop_control(token)
 
 
@@ -207,10 +239,18 @@ async def _produce(
     abort: threading.Event,
     runner: Any,
     actor_id: str,
+    staff_role: str | None,
 ) -> None:
     try:
         result = await asyncio.to_thread(
-            _run_agent, runner, question, session_id, message_id, actor_id, abort
+            _run_agent,
+            runner,
+            question,
+            session_id,
+            message_id,
+            actor_id,
+            abort,
+            staff_role,
         )
     except Exception as exc:
         if _aborted(exc, abort):

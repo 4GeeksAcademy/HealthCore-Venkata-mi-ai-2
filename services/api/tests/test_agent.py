@@ -128,8 +128,11 @@ def test_agent_query_returns_answer_outcome_and_run_id(
 
 
 def test_agent_query_tool_fallback_is_a_200_honest_answer(
-    client: TestClient, auth_headers: dict, use_stub, monkeypatch
+    client: TestClient, registered_user: dict, auth_headers: dict, use_stub, monkeypatch
 ) -> None:
+    from app.stores import auth_store
+
+    auth_store.update_user(registered_user["user"]["id"], role="manager")
     monkeypatch.delenv("AGENT_SERVICE_EMAIL", raising=False)
     stub = StubRag([CHUNK])
     use_stub(stub)
@@ -144,6 +147,25 @@ def test_agent_query_tool_fallback_is_a_200_honest_answer(
     assert body["sources"] == ["incident_manager"]
     assert body["answer"].startswith("I couldn't confirm ticket INC-0042's status right now")
     assert stub.retrieve_calls == []
+
+
+def test_desk_user_cannot_open_incident_tools(
+    client: TestClient, auth_headers: dict, use_stub
+) -> None:
+    stub = StubRag([CHUNK])
+    use_stub(stub)
+
+    response = client.post(
+        "/agent/query",
+        headers=auth_headers,
+        json={"question": "What's the status of ticket INC-0042?"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["outcome"] == "tool_fallback"
+    assert body["answer"].startswith("I can't look up incident tickets with this sign-in")
+    assert "INC-0042" not in body["answer"]
 
 
 def test_agent_query_no_context_is_an_honest_answer(

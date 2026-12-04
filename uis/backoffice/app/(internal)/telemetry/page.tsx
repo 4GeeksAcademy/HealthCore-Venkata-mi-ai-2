@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorActions } from "@/components/async/ErrorActions";
+import { getAuthToken } from "@/lib/auth-storage";
 
 type MetricRow = Record<string, string | number | null>;
 
@@ -26,8 +27,22 @@ export default function TelemetryReportPage() {
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
+    const token = getAuthToken();
+    if (!token) {
+      setReport(null);
+      setError("Sign in to view the telemetry report.");
+      setLoading(false);
+      return;
+    }
     try {
-      const response = await fetch("/hc-api/telemetry/report");
+      const response = await fetch("/hc-api/telemetry/report", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.status === 401) {
+        setReport(null);
+        setError("Sign in to view the telemetry report.");
+        return;
+      }
       if (!response.ok) {
         throw new Error("unavailable");
       }

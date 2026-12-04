@@ -18,6 +18,7 @@ ToolStatus = Literal[
     "timeout",
     "unavailable",
     "auth_failed",
+    "forbidden",
     "bad_response",
 ]
 

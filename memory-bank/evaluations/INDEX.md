@@ -85,3 +85,5 @@ RfpApproval (20261203) | Agentic RFP approval and completion, part 3 (per-depart
 SseNotifications (20261203) | SSE notifications, part 1 (RFP ticket stream, optional location threshold alert) | 2026-12-03 | complete | 6/6 Pass | [Results/SseNotifications-20261203.md](./Results/SseNotifications-20261203.md)
 
 SseNotifications WebSocket (20261203) | WebSocket compliance chat, part 2 (token stream, interrupt, reconnect) | 2026-12-03 | complete | 7/7 Pass | [Results/SseNotifications-20261203-websocket.md](./Results/SseNotifications-20261203-websocket.md)
+
+OwaspTop10 (20261203) | Web vulnerability audit and remediation (OWASP Top 10) | 2026-12-03 | complete | 6/6 Pass | [Results/OwaspTop10-20261203.md](./Results/OwaspTop10-20261203.md)

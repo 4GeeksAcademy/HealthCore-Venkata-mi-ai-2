@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import sys
 import time
 from contextlib import asynccontextmanager
@@ -62,10 +63,19 @@ async def lifespan(_app: FastAPI):
     yield
 
 
+def _docs_enabled() -> bool:
+    return os.getenv("HEALTHCORE_EXPOSE_DOCS", "").strip().lower() in {"1", "true", "yes"}
+
+
+_expose_docs = _docs_enabled()
+
 app = FastAPI(
     title="HealthCore Digital API",
     version="1.1.0",
     lifespan=lifespan,
+    docs_url="/docs" if _expose_docs else None,
+    redoc_url="/redoc" if _expose_docs else None,
+    openapi_url="/openapi.json" if _expose_docs else None,
 )
 
 app.add_middleware(
@@ -91,6 +101,20 @@ app.include_router(tasks_router)
 app.include_router(knowledge_router)
 app.include_router(agent_router)
 app.include_router(rfp_router)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    """Baseline browser headers. HSTS only when the edge says the request was HTTPS."""
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Server"] = "healthcore"
+    if request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower() == "https":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    return response
 
 
 @app.middleware("http")
