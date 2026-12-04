@@ -640,13 +640,27 @@ textarea {
   text-align: left;
 }
 
-.knowledge-answer {
+.knowledge-answer,
+.knowledge-bubble {
   white-space: pre-wrap;
   line-height: 1.6;
   background: var(--accent-soft);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 1rem 1.1rem;
+}
+
+.knowledge-transcript {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.knowledge-bubble.user {
+  background: var(--surface);
+}
+
+.knowledge-bubble.interrupted {
+  border-color: var(--danger);
 }
 
 @media (prefers-color-scheme: dark) {

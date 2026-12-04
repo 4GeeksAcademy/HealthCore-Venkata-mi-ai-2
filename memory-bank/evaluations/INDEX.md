@@ -83,3 +83,5 @@ RfpResponse (20261118) | Agentic RFP response generation, part 2 (department dra
 RfpApproval (20261203) | Agentic RFP approval and completion, part 3 (per-department interrupt, arbitration, final document) | 2026-12-03 | complete | 12/12 Pass | [Results/RfpApproval-20261203.md](./Results/RfpApproval-20261203.md)
 
 SseNotifications (20261203) | SSE notifications, part 1 (RFP ticket stream, optional location threshold alert) | 2026-12-03 | complete | 6/6 Pass | [Results/SseNotifications-20261203.md](./Results/SseNotifications-20261203.md)
+
+SseNotifications WebSocket (20261203) | WebSocket compliance chat, part 2 (token stream, interrupt, reconnect) | 2026-12-03 | complete | 7/7 Pass | [Results/SseNotifications-20261203-websocket.md](./Results/SseNotifications-20261203-websocket.md)

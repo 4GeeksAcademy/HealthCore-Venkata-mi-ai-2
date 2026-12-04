@@ -1,12 +1,16 @@
 # HealthCore — Progress
 
 **Last updated:** 2026-12-03  
-**Latest stamped plan:** [HC-MS10-PLAN-137](./plans/HC-MS10-PLAN-137-20261203-sse-notifications-eval-save.md) (`implemented`, MS10, docs)  
-**Prior plan stamp:** [HC-MS10-PLAN-136](./plans/HC-MS10-PLAN-136-20261203-sse-notifications-impl.md) (`implemented`, MS10, implementation)  
-**Prior completed stamp:** [HC-MS10-PLAN-135](./plans/HC-MS10-PLAN-135-20261203-sse-notifications-plan.md) (`planned`, MS10, planning)  
+**Latest stamped plan:** [HC-MS10-PLAN-140](./plans/HC-MS10-PLAN-140-20261203-websocket-chat-eval-save.md) (`implemented`, MS10, docs)  
+**Prior plan stamp:** [HC-MS10-PLAN-139](./plans/HC-MS10-PLAN-139-20261203-websocket-chat-impl.md) (`implemented`, MS10, implementation)  
+**Prior completed stamp:** [HC-MS10-PLAN-138](./plans/HC-MS10-PLAN-138-20261203-websocket-chat-plan.md) (`planned`, MS10, planning)  
 **Latest milestone eval:** [MS5_Project_Eval](./evaluations/MS5_Project_Eval.md) (`complete` — official rubric **8/8 Pass**, re-run 2026-09-11 ORM-first)
 
 ## Today’s update (2026-12-03)
+
+**WebSocket chat eval save (PLAN-140):** Human approved. Official rubric **7/7 Pass**: [Results/SseNotifications-20261203-websocket.md](./evaluations/Results/SseNotifications-20261203-websocket.md). Part 1 stays [Results/SseNotifications-20261203.md](./evaluations/Results/SseNotifications-20261203.md) at **6/6 Pass**. Does not close MS10. The human commits.
+
+**WebSocket compliance chat (PLAN-138 plan, PLAN-139 implementation):** Staff ask the existing compliance assistant on `/knowledge` over a JWT WebSocket. Tokens arrive as `token_chunk`. An interrupt stops that reply, keeps it `interrupted`, and the next answer is a new turn. Reconnect with the same `session_id` restores the transcript. Chat pytest **8 passed**. Agent pytest with the chat file **20 passed**. RFP pytest with the chat file **23 passed**. The page was not clicked (`node_modules` is not installed). Human approved the rubric under PLAN-140. Does not close MS10.
 
 **SSE notifications eval save (PLAN-137):** Human approved. Official rubric **6/6 Pass**: [Results/SseNotifications-20261203.md](./evaluations/Results/SseNotifications-20261203.md). Does not close MS10. The human commits.
 
@@ -204,6 +208,7 @@
 
 | Area | Status |
 |------|--------|
+| WebSocket compliance chat (Part 2) | **Implemented** (PLAN-138–139) — JWT socket, `token_chunk`, interrupt, reconnect on `session_id`; eval → [Results/SseNotifications-20261203-websocket.md](./evaluations/Results/SseNotifications-20261203-websocket.md) (**7/7 Pass**). Does not close MS10. |
 | SSE notifications (Part 1) | **Implemented** (PLAN-135–136) — JWT SSE for `rfp_ticket_created` and optional `kpi_threshold_alert`; eval → [Results/SseNotifications-20261203.md](./evaluations/Results/SseNotifications-20261203.md) (**6/6 Pass**). Does not close MS10. |
 | RFP approval (Part 3) | **Implemented** (PLAN-131–132) — per-department interrupt, briefing arbitration, final document on `done`; eval → [Results/RfpApproval-20261203.md](./evaluations/Results/RfpApproval-20261203.md) (**12/12 Pass**). Does not close MS9. |
 | RFP response (Part 2) | **Implemented** (PLAN-128–129) — department drafts, parallel evaluation, iteration limit, `needs_human_review`; eval → [Results/RfpResponse-20261118.md](./evaluations/Results/RfpResponse-20261118.md) (**9/9 Pass**). Does not close MS9. |

@@ -52,7 +52,7 @@ export default function InternalLayout({
                 Supply report
               </Link>
               <Link href="/knowledge" prefetch={false}>
-                Knowledge assistant
+                Compliance chat
               </Link>
               <Link href="/hiring" prefetch={false}>
                 Hiring tracker

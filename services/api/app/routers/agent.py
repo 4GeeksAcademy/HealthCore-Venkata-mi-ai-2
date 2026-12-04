@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import importlib
 import logging
 import sys
@@ -9,12 +10,19 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, WebSocket, status
+from starlette.websockets import WebSocketDisconnect
 from pydantic import BaseModel, Field
 
+from app.chat.bus import bus
+from app.chat.service import accept_text, interrupt
+from app.chat.store import store
+from app.core.security import decode_access_token
 from app.deps.auth import get_current_user
+from app.stores import auth_store
 
 logger = logging.getLogger(__name__)
+chat_logger = logging.getLogger("api.chat")
 
 router = APIRouter(prefix="/agent", tags=["agent"])
 
@@ -101,3 +109,118 @@ def post_agent_query(
         conversation_id=result.conversation_id,
         memory_event=result.memory_event,
     )
+
+
+class ChatSessionBody(BaseModel):
+    session_id: str
+    thread_id: str
+    agent_id: str
+    user_id: str
+    status: str
+    created_at: str
+
+
+def staff_from_token(token: str) -> dict | None:
+    """Same JWT as the backoffice API. A bad token is refused before any chat event."""
+    try:
+        payload = decode_access_token(token)
+        user_id = int(payload.get("sub"))
+    except (TypeError, ValueError):
+        return None
+    user = auth_store.get_user_by_id(user_id)
+    if user is None or not user.get("is_active", False):
+        return None
+    return user
+
+
+@router.post("/chat/sessions", response_model=ChatSessionBody)
+def post_chat_session(_user: dict = Depends(get_current_user)) -> ChatSessionBody:
+    session = store.create(f"staff:{_user['id']}")
+    body = store.public(session)
+    body.pop("messages", None)
+    return ChatSessionBody(**body)
+
+
+def _bound_session_id(session_id: object, thread_id: object) -> str | None:
+    left = session_id.strip() if isinstance(session_id, str) else ""
+    right = thread_id.strip() if isinstance(thread_id, str) else ""
+    if left and right and left != right:
+        return None
+    return left or right or None
+
+
+async def _send_loop(websocket: WebSocket, subscriber) -> None:
+    while True:
+        record = await subscriber.queue.get()
+        await websocket.send_json({"event": record["event"], "data": record["data"]})
+
+
+@router.websocket("/chat/ws")
+async def chat_ws(
+    websocket: WebSocket,
+    token: str | None = None,
+    session_id: str | None = None,
+    thread_id: str | None = None,
+    runner: Any = Depends(get_agent_runner),
+) -> None:
+    await websocket.accept()
+    try:
+        staff = staff_from_token(token) if token else None
+        bound = _bound_session_id(session_id, thread_id)
+        if staff is None:
+            try:
+                first = await asyncio.wait_for(websocket.receive_json(), timeout=5)
+            except (TimeoutError, WebSocketDisconnect, ValueError):
+                await websocket.close(code=1008)
+                return
+            if not isinstance(first, dict) or first.get("event") != "auth":
+                await websocket.close(code=1008)
+                return
+            data = first.get("data") if isinstance(first.get("data"), dict) else {}
+            staff = staff_from_token(str(data.get("token") or ""))
+            bound = bound or _bound_session_id(data.get("session_id"), data.get("thread_id"))
+        if staff is None or not bound:
+            await websocket.close(code=1008)
+            return
+        session = store.get(bound)
+        if session is None or session.thread_id != bound:
+            await websocket.close(code=1008)
+            return
+        subscriber = bus.subscribe(bound)
+        await websocket.send_json({"event": "session_snapshot", "data": store.public(session)})
+        sender = asyncio.create_task(_send_loop(websocket, subscriber))
+        try:
+            while True:
+                raw = await websocket.receive_json()
+                if not isinstance(raw, dict):
+                    continue
+                event = raw.get("event")
+                data = raw.get("data") if isinstance(raw.get("data"), dict) else {}
+                stated = _bound_session_id(data.get("session_id"), data.get("thread_id"))
+                if stated and stated != bound:
+                    continue
+                actor = f"staff:{staff['id']}"
+                if event == "user_message":
+                    await accept_text(bound, str(data.get("text") or ""), runner=runner, actor_id=actor)
+                elif event == "interrupt_requested":
+                    await interrupt(
+                        bound,
+                        str(data.get("new_input") or ""),
+                        runner=runner,
+                        actor_id=actor,
+                    )
+        finally:
+            sender.cancel()
+            bus.unsubscribe(bound, subscriber)
+            try:
+                await sender
+            except asyncio.CancelledError:
+                pass
+    except WebSocketDisconnect:
+        return
+    except Exception as exc:
+        chat_logger.error("compliance chat socket failed (%s)", type(exc).__name__)
+        try:
+            await websocket.close(code=1011)
+        except RuntimeError:
+            return

@@ -111,7 +111,10 @@ def make_retrieve_node(deps: AgentDependencies) -> Callable[[AgentState], AgentS
 
 def make_generate_node(deps: AgentDependencies) -> Callable[[AgentState], AgentState]:
     def generate_answer(state: AgentState) -> AgentState:
-        answer = deps.generate_answer(knowledge_question(state), list(state["context"]))
+        # Chat turns stream tokens through the same node. Other callers do not.
+        from .chat_bridge import answer_text
+
+        answer = answer_text(deps, knowledge_question(state), list(state["context"]))
         return {"answer": answer, "outcome": "answered"}
 
     return generate_answer

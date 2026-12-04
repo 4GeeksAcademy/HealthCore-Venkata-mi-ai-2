@@ -283,6 +283,12 @@ Format per line:
 
 137 | HC-MS10-PLAN-137 | MS10 | 2026-12-03 | Save SSE Notifications Rubric Evaluation | implemented | docs | [HC-MS10-PLAN-137-20261203-sse-notifications-eval-save.md](./HC-MS10-PLAN-137-20261203-sse-notifications-eval-save.md)
 
+138 | HC-MS10-PLAN-138 | MS10 | 2026-12-03 | WebSocket Compliance Chat Plan | planned | planning | [HC-MS10-PLAN-138-20261203-websocket-chat-plan.md](./HC-MS10-PLAN-138-20261203-websocket-chat-plan.md)
+
+139 | HC-MS10-PLAN-139 | MS10 | 2026-12-03 | WebSocket Compliance Chat Implementation | implemented | implementation | [HC-MS10-PLAN-139-20261203-websocket-chat-impl.md](./HC-MS10-PLAN-139-20261203-websocket-chat-impl.md)
+
+140 | HC-MS10-PLAN-140 | MS10 | 2026-12-03 | Save WebSocket Chat Rubric Evaluation | implemented | docs | [HC-MS10-PLAN-140-20261203-websocket-chat-eval-save.md](./HC-MS10-PLAN-140-20261203-websocket-chat-eval-save.md)
+
 ## Naming note
 
 From sequence **003** onward, filenames must include the milestone token: `HC-MS{N}-PLAN-{NNN}-...`. Sequences 001–002 keep legacy `HC-PLAN-*` names and are attributed to **MS4**.
