@@ -38,6 +38,7 @@ Rules for Part 3:
 - `conflicts[].resolution` is still `unresolved_for_part3`.
 - `part2_guard` of `phi_review_required` means no draft was written. Claire Whitfield reviews first.
 - A provisional section is not ready for Tom Callahan to send.
+- Part 3 reads this handoff only after `evaluation_closed` is true. Its contract is `data/pipelines/rfp_approval/HANDOFF.md`. Part 2 must not set `waiting_for_approval` or `done`.
 
 ## Design answers
 

@@ -64,3 +64,13 @@ class RfpDepartmentSection(SQLModel, table=True):
     approval_status: str | None = None
     approver: str | None = None
     approved_at: datetime | None = None
+
+
+class RfpFinalDocument(SQLModel, table=True):
+    __tablename__ = "rfp_final_document"
+
+    ticket_id: str = Field(primary_key=True, foreign_key="rfp_ticket.ticket_id")
+    currency: str = ""
+    sections: list = Field(default_factory=list, sa_column=Column(JSON))
+    body_markdown: str = ""
+    generated_at: datetime

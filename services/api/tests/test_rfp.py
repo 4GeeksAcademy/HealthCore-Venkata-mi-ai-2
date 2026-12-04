@@ -161,3 +161,50 @@ def test_draft_rejects_a_ticket_that_is_not_ready(
     assert response.status_code == 409
     missing = client.post("/rfp/tickets/missing/draft", headers=auth_headers)
     assert missing.status_code == 404
+
+
+def test_approval_returns_202_after_evaluation(
+    client: TestClient, auth_headers: dict, rfp_service, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    queued: list[str] = []
+    monkeypatch.setattr(rfp_service, "enqueue_approval", lambda ticket_id: queued.append(ticket_id))
+    from data.pipelines.rfp_approval.fixture import seed_evaluated
+
+    seed_evaluated("approve-ready")
+    response = client.post("/rfp/tickets/approve-ready/approval", headers=auth_headers)
+    assert response.status_code == 202
+    assert response.json()["status"] == "waiting_for_approval"
+    assert queued == ["approve-ready"]
+    detail = client.get("/rfp/tickets/approve-ready", headers=auth_headers)
+    assert detail.status_code == 200
+    assert detail.json()["status"] == "waiting_for_approval"
+
+
+def test_approval_rejects_a_ticket_that_is_not_ready(
+    client: TestClient, auth_headers: dict, rfp_service
+) -> None:
+    from data.pipelines.rfp_intake import store
+
+    store.insert_analyzing(ticket_id="still-analyzing-approval", original_filename="request.pdf")
+    response = client.post("/rfp/tickets/still-analyzing-approval/approval", headers=auth_headers)
+    assert response.status_code == 409
+    missing = client.post("/rfp/tickets/missing-approval/approval", headers=auth_headers)
+    assert missing.status_code == 404
+
+
+def test_approval_decision_rejects_an_unknown_action(
+    client: TestClient, auth_headers: dict, rfp_service, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(rfp_service, "enqueue_approval", lambda ticket_id: None)
+    monkeypatch.setattr(rfp_service, "enqueue_decision", lambda *args: None)
+    from data.pipelines.rfp_approval.fixture import seed_evaluated
+
+    seed_evaluated("decide-ready")
+    started = client.post("/rfp/tickets/decide-ready/approval", headers=auth_headers)
+    assert started.status_code == 202
+    response = client.post(
+        "/rfp/tickets/decide-ready/approval/revenue",
+        headers=auth_headers,
+        json={"action": "ship"},
+    )
+    assert response.status_code == 400

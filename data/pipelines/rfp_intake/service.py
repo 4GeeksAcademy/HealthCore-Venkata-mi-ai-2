@@ -26,9 +26,13 @@ __all__ = [
     "init_schema",
     "list_tickets",
     "enqueue_response",
+    "enqueue_approval",
+    "enqueue_decision",
     "reprocess",
     "reset_engine",
+    "start_approval",
     "start_draft",
+    "submit_decision",
     "stale_after_seconds",
 ]
 
@@ -107,6 +111,80 @@ def enqueue_response(ticket_id: str) -> None:
 
     thread = threading.Thread(target=_run, name=f"rfp-draft-{ticket_id[:8]}", daemon=True)
     thread.start()
+
+
+def enqueue_approval(ticket_id: str) -> None:
+    """Open department interrupts on a background thread and return without waiting."""
+
+    def _run() -> None:
+        from data.pipelines.rfp_approval.runner import execute_approval
+
+        try:
+            execute_approval(ticket_id)
+        except Exception:
+            logger.error("rfp approval failed ticket_id=%s", ticket_id)
+
+    thread = threading.Thread(target=_run, name=f"rfp-approve-{ticket_id[:8]}", daemon=True)
+    thread.start()
+
+
+def enqueue_decision(ticket_id: str, department_id: str, payload: dict) -> None:
+    """Resume one department on a background thread."""
+
+    def _run() -> None:
+        from data.pipelines.rfp_approval.runner import resume_department
+
+        try:
+            resume_department(ticket_id, department_id, payload)
+        except Exception:
+            logger.error("rfp approval resume failed ticket_id=%s", ticket_id)
+
+    thread = threading.Thread(
+        target=_run,
+        name=f"rfp-resume-{ticket_id[:8]}",
+        daemon=True,
+    )
+    thread.start()
+
+
+def start_approval(ticket_id: str) -> str:
+    """Queue Part 3 for an evaluation-closed ticket. Returns the new status."""
+    existing = store.get_ticket(ticket_id)
+    if existing is None:
+        raise KeyError(ticket_id)
+    handoff = existing.handoff_json or {}
+    if not handoff.get("evaluation_closed"):
+        raise ValueError("not_approvable")
+    if existing.status in {"under_evaluation", "needs_human_review"}:
+        from data.pipelines.rfp_approval.persist import mark_waiting
+
+        if not mark_waiting(ticket_id):
+            raise ValueError("not_approvable")
+        enqueue_approval(ticket_id)
+        return "waiting_for_approval"
+    if existing.status == "waiting_for_approval":
+        from data.pipelines.rfp_approval.runner import approval_started
+
+        if not approval_started(ticket_id):
+            enqueue_approval(ticket_id)
+            return "waiting_for_approval"
+    raise ValueError("not_approvable")
+
+
+def submit_decision(ticket_id: str, department_id: str, payload: dict) -> str:
+    """Validate a decision, then resume that department only."""
+    from data.pipelines.rfp_approval.decisions import validate_decision
+    from data.pipelines.rfp_approval.runner import prepare_resume
+    from data.pipelines.rfp_intake.departments import DEPARTMENT_IDS
+
+    if department_id not in DEPARTMENT_IDS:
+        from data.pipelines.rfp_approval.decisions import ApprovalRejected
+
+        raise ApprovalRejected("bad_department")
+    validate_decision(payload, department_id=department_id)
+    prepare_resume(ticket_id, department_id, payload)
+    enqueue_decision(ticket_id, department_id, dict(payload))
+    return "waiting_for_approval"
 
 
 def start_draft(ticket_id: str) -> str:

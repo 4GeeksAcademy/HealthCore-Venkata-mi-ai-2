@@ -708,8 +708,13 @@ textarea {
   background: #e8eef8;
 }
 
-.rfp-status-needs_human_review {
+.rfp-status-needs_human_review,
+.rfp-status-waiting_for_approval {
   background: #fff8e8;
+}
+
+.rfp-status-done {
+  background: #e5f4ea;
 }
 
 .rfp-draft {

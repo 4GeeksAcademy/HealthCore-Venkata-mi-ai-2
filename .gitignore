@@ -38,6 +38,7 @@ services/knowledge_agent/.state/
 
 # RFP intake runtime artifacts (uploaded PDFs). Markdown is not written to disk.
 data/raw/rfp/
+data/state/rfp_approval/
 data/process/nltk_data/
 
 # Python bytecode and local uv env

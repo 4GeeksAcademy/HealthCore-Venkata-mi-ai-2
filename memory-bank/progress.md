@@ -1,10 +1,18 @@
 # HealthCore — Progress
 
-**Last updated:** 2026-11-18  
-**Latest stamped plan:** [HC-MS9-PLAN-130](./plans/HC-MS9-PLAN-130-20261118-rfp-response-eval-save.md) (`implemented`, MS9, docs)  
-**Prior plan stamp:** [HC-MS9-PLAN-129](./plans/HC-MS9-PLAN-129-20261118-rfp-response-impl.md) (`implemented`, MS9, implementation)  
-**Prior completed stamp:** [HC-MS5-PLAN-124](./plans/HC-MS5-PLAN-124-20261113-centralized-incident-manager-eval-save.md) (`implemented`, MS5, docs)  
+**Last updated:** 2026-12-03  
+**Latest stamped plan:** [HC-MS9-PLAN-134](./plans/HC-MS9-PLAN-134-20261203-rfp-approval-reeval.md) (`implemented`, MS9, docs)  
+**Prior plan stamp:** [HC-MS9-PLAN-133](./plans/HC-MS9-PLAN-133-20261203-rfp-approval-eval-save.md) (`implemented`, MS9, docs)  
+**Prior completed stamp:** [HC-MS9-PLAN-132](./plans/HC-MS9-PLAN-132-20261203-rfp-approval-impl.md) (`implemented`, MS9, implementation)  
 **Latest milestone eval:** [MS5_Project_Eval](./evaluations/MS5_Project_Eval.md) (`complete` — official rubric **8/8 Pass**, re-run 2026-09-11 ORM-first)
+
+## Today’s update (2026-12-03)
+
+**RFP approval re-check (PLAN-134):** The local briefing file matches the last commit. No approval implementation file was edited. Part 3 pytest re-run **13 passed in 4.26s**. Official rubric stays **12/12 Pass**: [Results/RfpApproval-20261203.md](./evaluations/Results/RfpApproval-20261203.md). Does not close MS9.
+
+**RFP approval eval save (PLAN-133):** Human approved. Official rubric **12/12 Pass**: [Results/RfpApproval-20261203.md](./evaluations/Results/RfpApproval-20261203.md). Does not close MS9. The human commits.
+
+**RFP approval (PLAN-131 plan, PLAN-132 implementation):** Revenue Cycle can send an evaluation-closed ticket for sign-off. Tom Callahan, Dr. Marcus Reid, and Claire Whitfield each pause on their own checkpoint. Approving one department leaves the others interrupted. Claire Whitfield stops a proposal that still has patient information or the wrong privacy clause. Tom Callahan stops a proposal whose clinic capacity does not cover the stated population. The final document is stored only after all three approve, and the ticket becomes `done`. Part 3 pytest **13 passed**. Part 1 and Part 2 RFP pytest **13 passed**. API pytest **9 passed**. The fixture script printed a done proposal. The backoffice page was not clicked through (`node_modules` is not installed). Human approved the rubric under PLAN-133. Does not close MS9.
 
 ## Today’s update (2026-11-18)
 
@@ -190,6 +198,7 @@
 
 | Area | Status |
 |------|--------|
+| RFP approval (Part 3) | **Implemented** (PLAN-131–132) — per-department interrupt, briefing arbitration, final document on `done`; eval → [Results/RfpApproval-20261203.md](./evaluations/Results/RfpApproval-20261203.md) (**12/12 Pass**). Does not close MS9. |
 | RFP response (Part 2) | **Implemented** (PLAN-128–129) — department drafts, parallel evaluation, iteration limit, `needs_human_review`; eval → [Results/RfpResponse-20261118.md](./evaluations/Results/RfpResponse-20261118.md) (**9/9 Pass**). Does not close MS9. |
 | RFP intake (Part 1) | **Implemented** (PLAN-125–126) — `/rfp` upload, dedicated `rfp_intake` graph, SQLModel tickets; eval → [Results/RfpIntake-20261116.md](./evaluations/Results/RfpIntake-20261116.md) (**12/12 Pass**). Does not close MS9. |
 | Coordinator desk memory | **Implemented** (PLAN-116–117) — episodic SQLite beside the same graph; PHI refused; eval → [Results/AgentMemory-20261109.md](./evaluations/Results/AgentMemory-20261109.md) (**11/11 Pass**). Does not close MS8. |
