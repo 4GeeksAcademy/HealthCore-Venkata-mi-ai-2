@@ -27,6 +27,10 @@ type Section = {
   provisional?: boolean;
   contains_phi?: boolean;
   evaluation?: Evaluation | null;
+  approval_status?: string;
+  approver?: string;
+  approved_at?: string;
+  approval_hold?: string;
 };
 
 type TicketSummary = {
@@ -64,6 +68,10 @@ type TicketDetail = TicketSummary & {
   part2_guard?: string;
   part2_outcome?: string;
   conflicts?: { field?: string; resolution?: string }[];
+  evaluation_closed?: boolean;
+  status_trail?: string[];
+  approval_trace?: { agent?: string; node?: string; timestamp?: string }[];
+  final_document?: { currency?: string; body_markdown?: string; generated_at?: string } | null;
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -72,25 +80,36 @@ const STATUS_LABEL: Record<string, string> = {
   drafting: "Drafting",
   under_evaluation: "Under evaluation",
   needs_human_review: "Needs human review",
+  waiting_for_approval: "Waiting for approval",
+  done: "Done",
   discarded: "Discarded",
   failed: "Failed",
 };
 
 function statusLabel(ticket: { status: string; part2_outcome?: string }): string {
-  if (ticket.part2_outcome === "passed") {
+  if (ticket.status === "waiting_for_approval" || ticket.status === "done") {
+    return STATUS_LABEL[ticket.status] ?? ticket.status;
+  }
+  if (ticket.part2_outcome === "passed" && ticket.status === "under_evaluation") {
     return "Evaluation passed";
   }
   return STATUS_LABEL[ticket.status] ?? ticket.status;
 }
 
 function isLive(ticket: { status: string; part2_outcome?: string }): boolean {
-  if (ticket.part2_outcome === "passed" || ticket.part2_outcome === "needs_human_review") {
-    return false;
+  if (ticket.status === "waiting_for_approval" || ticket.status === "analyzing" || ticket.status === "drafting") {
+    return true;
   }
-  return ticket.status === "analyzing" || ticket.status === "drafting" || ticket.status === "under_evaluation";
+  if (ticket.status === "under_evaluation") {
+    return ticket.part2_outcome !== "passed" && ticket.part2_outcome !== "needs_human_review";
+  }
+  return false;
 }
 
 function statusClass(status: string, outcome?: string): string {
+  if (status === "waiting_for_approval" || status === "done" || status === "needs_human_review") {
+    return `rfp-status rfp-status-${status}`;
+  }
   if (outcome === "passed") {
     return "rfp-status rfp-status-passed";
   }
@@ -109,6 +128,11 @@ export default function RfpIntakePage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
   const [draftRequest, setDraftRequest] = useState(false);
+  const [approvalError, setApprovalError] = useState<string | null>(null);
+  const [approvalBusy, setApprovalBusy] = useState<string | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [capacity, setCapacity] = useState<Record<string, string>>({});
+  const [population, setPopulation] = useState<Record<string, string>>({});
 
   const loadTickets = useCallback(async () => {
     const response = await authedFetch("/rfp/tickets");
@@ -254,6 +278,72 @@ export default function RfpIntakePage() {
     }
   }
 
+  function wholeNumber(raw: string): number | null {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    if (!/^\d+$/.test(trimmed)) return Number.NaN;
+    return Number(trimmed);
+  }
+
+  async function onStartApproval(ticketId: string) {
+    setApprovalBusy("start");
+    setApprovalError(null);
+    try {
+      await authedFetch(`/rfp/tickets/${ticketId}/approval`, { method: "POST" });
+      await loadTickets();
+      await loadDetail(ticketId);
+    } catch (caught) {
+      setApprovalError(
+        caught instanceof ApiError && caught.status === 409
+          ? "This ticket is not ready for department approval."
+          : "We couldn't start department approval. Please try again.",
+      );
+    } finally {
+      setApprovalBusy(null);
+    }
+  }
+
+  async function onDecision(ticketId: string, departmentId: string, action: string) {
+    const capacityValue = wholeNumber(capacity[departmentId] ?? "");
+    const populationValue = wholeNumber(population[departmentId] ?? "");
+    if (Number.isNaN(capacityValue) || Number.isNaN(populationValue)) {
+      setApprovalError("Capacity and population must be a whole number.");
+      return;
+    }
+    setApprovalBusy(departmentId);
+    setApprovalError(null);
+    const payload: {
+      action: string;
+      note: string;
+      committed_capacity?: number;
+      covered_population?: number;
+    } = {
+      action,
+      note: notes[departmentId] ?? "",
+    };
+    if (typeof capacityValue === "number") payload.committed_capacity = capacityValue;
+    if (typeof populationValue === "number") payload.covered_population = populationValue;
+    try {
+      await authedFetch(`/rfp/tickets/${ticketId}/approval/${departmentId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      await loadTickets();
+      await loadDetail(ticketId);
+    } catch (caught) {
+      setApprovalError(
+        caught instanceof ApiError && caught.status === 409
+          ? "That department is not waiting for a decision."
+          : caught instanceof ApiError && caught.status === 400
+            ? "Choose approve, reject, or request changes."
+            : "We couldn't record that decision. Please try again.",
+      );
+    } finally {
+      setApprovalBusy(null);
+    }
+  }
+
   const metadata = detail?.metadata;
 
   return (
@@ -264,8 +354,8 @@ export default function RfpIntakePage() {
           <h1>RFP intake</h1>
           <p>
             Upload an institutional PDF. After intake, Revenue Cycle can draft a
-            pricing section for Clinical Operations and Compliance and see which
-            drafts still need a person.
+            pricing section, and each department owner can sign off before the
+            final proposal is assembled.
           </p>
           <p>Do not upload documents that name a patient or include a diagnosis.</p>
           <div className="inline-actions">
@@ -377,8 +467,18 @@ export default function RfpIntakePage() {
                     {detail.status === "analyzing" || detail.status === "drafting" || detail.status === "under_evaluation" ? (
                       <p className="muted-text" role="status">
                         {detail.part2_outcome === "passed"
-                          ? "Evaluation passed. Approval is the next step and is not started here."
+                          ? "Evaluation passed. Each department owner can sign the section next."
                           : "This ticket is still running. This page refreshes every few seconds."}
+                      </p>
+                    ) : null}
+                    {detail.status === "waiting_for_approval" ? (
+                      <p className="rfp-banner" role="status">
+                        Waiting for approval. One department can sign while another is still waiting.
+                      </p>
+                    ) : null}
+                    {detail.status === "done" ? (
+                      <p className="rfp-banner" role="status">
+                        The final proposal is ready for Tom Callahan.
                       </p>
                     ) : null}
                     {detail.status === "needs_human_review" ? (
@@ -447,6 +547,87 @@ export default function RfpIntakePage() {
                               : ""}
                           </p>
                         ) : null}
+                        {section.approval_status === "approved" ? (
+                          <p>
+                            Approved by {section.approver || section.owner_name || "the department owner"}
+                            {section.approved_at ? ` at ${section.approved_at}` : ""}.
+                          </p>
+                        ) : null}
+                        {section.approval_hold ? <p className="rfp-banner">{section.approval_hold}</p> : null}
+                        {detail.status === "waiting_for_approval" && section.approval_status !== "approved" && section.approval_status !== "changes_exhausted" ? (
+                          <div className="field">
+                            <label htmlFor={`note-${section.department_id}`}>
+                              Note for {section.owner_name || "the department owner"}
+                            </label>
+                            <textarea
+                              id={`note-${section.department_id}`}
+                              value={notes[section.department_id ?? ""] ?? ""}
+                              onChange={(event) =>
+                                setNotes((current) => ({
+                                  ...current,
+                                  [section.department_id ?? ""]: event.target.value,
+                                }))
+                              }
+                            />
+                            {section.department_id === "revenue" || section.department_id === "clinical" ? (
+                              <>
+                                <label htmlFor={`capacity-${section.department_id}`}>Committed capacity</label>
+                                <input
+                                  id={`capacity-${section.department_id}`}
+                                  inputMode="numeric"
+                                  value={capacity[section.department_id] ?? ""}
+                                  onChange={(event) =>
+                                    setCapacity((current) => ({
+                                      ...current,
+                                      [section.department_id ?? ""]: event.target.value,
+                                    }))
+                                  }
+                                />
+                                <label htmlFor={`population-${section.department_id}`}>Covered population</label>
+                                <input
+                                  id={`population-${section.department_id}`}
+                                  inputMode="numeric"
+                                  value={population[section.department_id] ?? ""}
+                                  onChange={(event) =>
+                                    setPopulation((current) => ({
+                                      ...current,
+                                      [section.department_id ?? ""]: event.target.value,
+                                    }))
+                                  }
+                                />
+                              </>
+                            ) : null}
+                            <div className="inline-actions">
+                              <button
+                                type="button"
+                                className="button"
+                                disabled={approvalBusy === section.department_id}
+                                onClick={() => void onDecision(detail.ticket_id, section.department_id ?? "", "approve")}
+                              >
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                className="button secondary"
+                                disabled={approvalBusy === section.department_id}
+                                onClick={() => void onDecision(detail.ticket_id, section.department_id ?? "", "request_changes")}
+                              >
+                                Request changes
+                              </button>
+                              <button
+                                type="button"
+                                className="button secondary"
+                                disabled={approvalBusy === section.department_id}
+                                onClick={() => void onDecision(detail.ticket_id, section.department_id ?? "", "reject")}
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          </div>
+                        ) : null}
+                        {section.approval_status === "changes_exhausted" ? (
+                          <p>The change limit for this department was reached. The proposal was not sent.</p>
+                        ) : null}
                       </article>
                     ))}
                     {(metadata?.open_questions ?? []).length > 0 ? (
@@ -456,8 +637,39 @@ export default function RfpIntakePage() {
                       <p>
                         Departments disagreed on{" "}
                         {(detail.conflicts ?? []).map((conflict) => conflict.field).filter(Boolean).join(", ")}.
-                        That stays unresolved for the later approval step.
+                        Intake left that note for this approval step.
                       </p>
+                    ) : null}
+                    {detail.final_document?.body_markdown ? (
+                      <article>
+                        <h3>Final proposal</h3>
+                        <p className="rfp-draft">{detail.final_document.body_markdown}</p>
+                      </article>
+                    ) : null}
+                    {(detail.approval_trace ?? []).length > 0 ? (
+                      <article>
+                        <h3>What ran</h3>
+                        <ol>
+                          {(detail.approval_trace ?? []).map((event, index) => (
+                            <li key={`${event.timestamp ?? "step"}-${event.node ?? "node"}-${index}`}>
+                              {event.agent || "agent"} · {event.node || "step"}
+                              {event.timestamp ? ` · ${event.timestamp}` : ""}
+                            </li>
+                          ))}
+                        </ol>
+                      </article>
+                    ) : null}
+                    {approvalError ? (
+                      <div role="alert">
+                        <p>{approvalError}</p>
+                        <ErrorActions
+                          onRetry={() =>
+                            detail.status === "waiting_for_approval"
+                              ? void loadDetail(detail.ticket_id)
+                              : void onStartApproval(detail.ticket_id)
+                          }
+                        />
+                      </div>
                     ) : null}
                     {detail.status === "intake_complete" ? (
                       <div className="inline-actions">
@@ -468,6 +680,19 @@ export default function RfpIntakePage() {
                           onClick={() => void onDraft(detail.ticket_id)}
                         >
                           {draftRequest ? "Starting draft…" : "Draft the proposal"}
+                        </button>
+                      </div>
+                    ) : null}
+                    {detail.evaluation_closed &&
+                    (detail.status === "under_evaluation" || detail.status === "needs_human_review") ? (
+                      <div className="inline-actions">
+                        <button
+                          type="button"
+                          className="button"
+                          disabled={approvalBusy === "start"}
+                          onClick={() => void onStartApproval(detail.ticket_id)}
+                        >
+                          {approvalBusy === "start" ? "Starting approval…" : "Start department approval"}
                         </button>
                       </div>
                     ) : null}

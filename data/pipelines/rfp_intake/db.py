@@ -69,7 +69,7 @@ def get_engine() -> Engine:
 
 
 def init_schema() -> None:
-    from .models import RfpDepartmentSection, RfpMetadata, RfpTicket
+    from .models import RfpDepartmentSection, RfpFinalDocument, RfpMetadata, RfpTicket
 
     engine = get_engine()
     try:
@@ -79,6 +79,7 @@ def init_schema() -> None:
                 RfpTicket.__table__,
                 RfpMetadata.__table__,
                 RfpDepartmentSection.__table__,
+                RfpFinalDocument.__table__,
             ],
         )
     except RfpDatabaseUnconfigured:

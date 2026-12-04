@@ -79,3 +79,5 @@ CentralizedIncidentManager (20261113) | Centralized incident manager (model, see
 RfpIntake (20261116) | Agentic RFP intake and routing, part 1 (upload, classify, department split) | 2026-11-16 | complete | 12/12 Pass | [Results/RfpIntake-20261116.md](./Results/RfpIntake-20261116.md)
 
 RfpResponse (20261118) | Agentic RFP response generation, part 2 (department drafts, parallel evaluation, iteration limit) | 2026-11-18 | complete | 9/9 Pass | [Results/RfpResponse-20261118.md](./Results/RfpResponse-20261118.md)
+
+RfpApproval (20261203) | Agentic RFP approval and completion, part 3 (per-department interrupt, arbitration, final document) | 2026-12-03 | complete | 12/12 Pass | [Results/RfpApproval-20261203.md](./Results/RfpApproval-20261203.md)

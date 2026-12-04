@@ -269,6 +269,14 @@ Format per line:
 
 130 | HC-MS9-PLAN-130 | MS9 | 2026-11-18 | Save Agentic RFP Response Rubric Evaluation | implemented | docs | [HC-MS9-PLAN-130-20261118-rfp-response-eval-save.md](./HC-MS9-PLAN-130-20261118-rfp-response-eval-save.md)
 
+131 | HC-MS9-PLAN-131 | MS9 | 2026-12-03 | Agentic RFP Approval and Completion Plan | planned | planning | [HC-MS9-PLAN-131-20261203-rfp-approval-plan.md](./HC-MS9-PLAN-131-20261203-rfp-approval-plan.md)
+
+132 | HC-MS9-PLAN-132 | MS9 | 2026-12-03 | Agentic RFP Approval and Completion Implementation | implemented | implementation | [HC-MS9-PLAN-132-20261203-rfp-approval-impl.md](./HC-MS9-PLAN-132-20261203-rfp-approval-impl.md)
+
+133 | HC-MS9-PLAN-133 | MS9 | 2026-12-03 | Save Agentic RFP Approval Rubric Evaluation | implemented | docs | [HC-MS9-PLAN-133-20261203-rfp-approval-eval-save.md](./HC-MS9-PLAN-133-20261203-rfp-approval-eval-save.md)
+
+134 | HC-MS9-PLAN-134 | MS9 | 2026-12-03 | Re-check Agentic RFP Approval After Briefing Restore | implemented | docs | [HC-MS9-PLAN-134-20261203-rfp-approval-reeval.md](./HC-MS9-PLAN-134-20261203-rfp-approval-reeval.md)
+
 ## Naming note
 
 From sequence **003** onward, filenames must include the milestone token: `HC-MS{N}-PLAN-{NNN}-...`. Sequences 001–002 keep legacy `HC-PLAN-*` names and are attributed to **MS4**.

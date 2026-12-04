@@ -12,7 +12,7 @@ from sqlmodel import Session, col, select
 
 from .db import get_engine
 from .errors import RfpStorageError
-from .models import RfpDepartmentSection, RfpMetadata, RfpTicket
+from .models import RfpDepartmentSection, RfpFinalDocument, RfpMetadata, RfpTicket
 from .paths import relative_pdf_path, sanitize_filename
 from .phi import contains_phi
 
@@ -444,11 +444,14 @@ def _metadata_dict(row: RfpMetadata | None) -> dict[str, Any] | None:
     }
 
 
-def _section_dict(row: RfpDepartmentSection) -> dict[str, Any]:
+def _section_dict(row: RfpDepartmentSection, holds: dict[str, Any] | None = None) -> dict[str, Any]:
     evaluation = dict(row.evaluation_results or {})
     draft = str(row.draft_content or "")
     withheld = contains_phi(draft)
     flagged = bool(row.contains_phi or evaluation.get("contains_phi") or withheld)
+    approved_at = ""
+    if row.approved_at is not None:
+        approved_at = _as_utc(row.approved_at).isoformat()
     return {
         "department_id": row.department_id,
         "owner_name": row.owner_name,
@@ -461,6 +464,10 @@ def _section_dict(row: RfpDepartmentSection) -> dict[str, Any]:
         "review_state": str(evaluation.get("review_state") or ""),
         "provisional": bool(evaluation.get("provisional")),
         "evaluation": evaluation or None,
+        "approval_status": row.approval_status or "",
+        "approver": row.approver or "",
+        "approved_at": approved_at,
+        "approval_hold": str((holds or {}).get(row.department_id) or ""),
     }
 
 
@@ -477,7 +484,8 @@ def ticket_view(ticket_id: str, *, stale_after_seconds: int) -> dict[str, Any] |
                 .where(RfpDepartmentSection.ticket_id == ticket_id)
                 .order_by(col(RfpDepartmentSection.id))
             ).all()
-            return _view(row, meta, sections)
+            final = session.get(RfpFinalDocument, ticket_id)
+            return _view(row, meta, sections, final)
     except SQLAlchemyError as exc:
         raise RfpStorageError("rfp_view") from exc
 
@@ -523,20 +531,37 @@ def _summary(row: RfpTicket, meta: RfpMetadata | None) -> dict[str, Any]:
     }
 
 
+def _final_dict(row: RfpFinalDocument | None) -> dict[str, Any] | None:
+    if row is None:
+        return None
+    return {
+        "ticket_id": row.ticket_id,
+        "currency": row.currency,
+        "sections": list(row.sections or []),
+        "body_markdown": row.body_markdown,
+        "generated_at": _as_utc(row.generated_at).isoformat(),
+    }
+
+
 def _view(
     row: RfpTicket,
     meta: RfpMetadata | None,
     sections: list[RfpDepartmentSection],
+    final: RfpFinalDocument | None = None,
 ) -> dict[str, Any]:
     handoff = row.handoff_json or {}
+    holds = dict(handoff.get("approval_holds") or {})
     body = _summary(row, meta)
     body["pdf_stored"] = bool(row.raw_pdf_path)
     body["metadata"] = _metadata_dict(meta)
-    body["sections"] = [_section_dict(section) for section in sections]
+    body["sections"] = [_section_dict(section, holds) for section in sections]
     body["sales_summary"] = str(handoff.get("sales_summary") or "")
     body["conflicts"] = list(handoff.get("conflicts") or [])
     body["part2_guard"] = str(handoff.get("part2_guard") or "")
     body["part2_outcome"] = str(handoff.get("part2_outcome") or "")
     body["evaluation_closed"] = bool(handoff.get("evaluation_closed"))
     body["status_trail"] = list(handoff.get("status_trail") or [])
+    body["arbitration"] = list(handoff.get("arbitration") or [])
+    body["approval_trace"] = list(handoff.get("approval_trace") or [])
+    body["final_document"] = _final_dict(final)
     return body
