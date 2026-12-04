@@ -81,3 +81,5 @@ RfpIntake (20261116) | Agentic RFP intake and routing, part 1 (upload, classify,
 RfpResponse (20261118) | Agentic RFP response generation, part 2 (department drafts, parallel evaluation, iteration limit) | 2026-11-18 | complete | 9/9 Pass | [Results/RfpResponse-20261118.md](./Results/RfpResponse-20261118.md)
 
 RfpApproval (20261203) | Agentic RFP approval and completion, part 3 (per-department interrupt, arbitration, final document) | 2026-12-03 | complete | 12/12 Pass | [Results/RfpApproval-20261203.md](./Results/RfpApproval-20261203.md)
+
+SseNotifications (20261203) | SSE notifications, part 1 (RFP ticket stream, optional location threshold alert) | 2026-12-03 | complete | 6/6 Pass | [Results/SseNotifications-20261203.md](./Results/SseNotifications-20261203.md)

@@ -277,6 +277,12 @@ Format per line:
 
 134 | HC-MS9-PLAN-134 | MS9 | 2026-12-03 | Re-check Agentic RFP Approval After Briefing Restore | implemented | docs | [HC-MS9-PLAN-134-20261203-rfp-approval-reeval.md](./HC-MS9-PLAN-134-20261203-rfp-approval-reeval.md)
 
+135 | HC-MS10-PLAN-135 | MS10 | 2026-12-03 | SSE Notifications Plan | planned | planning | [HC-MS10-PLAN-135-20261203-sse-notifications-plan.md](./HC-MS10-PLAN-135-20261203-sse-notifications-plan.md)
+
+136 | HC-MS10-PLAN-136 | MS10 | 2026-12-03 | SSE Notifications Implementation | implemented | implementation | [HC-MS10-PLAN-136-20261203-sse-notifications-impl.md](./HC-MS10-PLAN-136-20261203-sse-notifications-impl.md)
+
+137 | HC-MS10-PLAN-137 | MS10 | 2026-12-03 | Save SSE Notifications Rubric Evaluation | implemented | docs | [HC-MS10-PLAN-137-20261203-sse-notifications-eval-save.md](./HC-MS10-PLAN-137-20261203-sse-notifications-eval-save.md)
+
 ## Naming note
 
 From sequence **003** onward, filenames must include the milestone token: `HC-MS{N}-PLAN-{NNN}-...`. Sequences 001–002 keep legacy `HC-PLAN-*` names and are attributed to **MS4**.

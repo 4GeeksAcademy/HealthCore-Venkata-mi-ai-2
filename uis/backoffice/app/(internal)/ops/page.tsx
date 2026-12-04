@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Milestone2OpsPanel } from "@/components/ops/Milestone2OpsPanel";
+import { OpsLiveAlerts } from "@/components/ops/OpsLiveAlerts";
 
 export const metadata: Metadata = {
   title: "Operations",
@@ -25,6 +26,7 @@ export default function OpsPage() {
           </div>
         </section>
 
+        <OpsLiveAlerts />
         <Milestone2OpsPanel />
       </div>
     </main>

@@ -57,6 +57,9 @@ def _isolate_persistence(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
 
     get_settings.cache_clear()
     reset_engine()
+    from app.notifications.hub import hub
+
+    hub.reset()
     reset_telemetry_engine()
     init_telemetry_schema()
     response_cache.clear()
@@ -66,6 +69,7 @@ def _isolate_persistence(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
     incident_result_store._summary = None
     incident_result_store._csv = None
     yield
+    hub.reset()
     reset_engine()
     reset_telemetry_engine()
     response_cache.clear()

@@ -6,10 +6,13 @@ import logging
 import sys
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.deps.auth import get_current_user
+from app.notifications.events import KpiRejected, publish_rfp_ticket_created, scan_kpi_thresholds
+from app.notifications.hub import iter_sse, parse_last_event_id
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +34,18 @@ _UPLOAD_MESSAGES = {
     "not_pdf": "Upload a PDF request for proposal.",
     "too_large": "That PDF is too large. The limit is 15 MB.",
     "empty": "That PDF is empty.",
+}
+
+_KPI_MESSAGES = {
+    "location_id": "Use a location id such as us-tx-001.",
+    "rate": "Send a rate from 0 to 100.",
+    "rates": "Send location rates as numbers.",
+}
+
+_SSE_HEADERS = {
+    "Cache-Control": "no-cache",
+    "Connection": "keep-alive",
+    "X-Accel-Buffering": "no",
 }
 
 
@@ -128,6 +143,25 @@ class ApprovalDecision(BaseModel):
     covered_population: int | None = None
 
 
+class KpiScan(BaseModel):
+    denial_rate_by_location: dict[str, float] = Field(default_factory=dict)
+    no_show_rate_by_location: dict[str, float] = Field(default_factory=dict)
+
+
+def _notify_registered(ticket_id: str) -> None:
+    try:
+        view = rfp_service.get_ticket(ticket_id)
+    except (rfp_service.RfpDatabaseUnconfigured, rfp_service.RfpStorageError):
+        logger.error("rfp notification skipped ticket_id=%s", ticket_id)
+        return
+    if not view:
+        return
+    try:
+        publish_rfp_ticket_created(view)
+    except Exception:
+        logger.error("rfp notification skipped ticket_id=%s", ticket_id)
+
+
 def init_rfp_storage() -> None:
     try:
         rfp_service.init_schema()
@@ -159,7 +193,35 @@ async def create_ticket(
         raise _storage_unavailable() from None
     except rfp_service.RfpStorageError:
         raise _storage_unavailable() from None
+    _notify_registered(ticket_id)
     return TicketAccepted(ticket_id=ticket_id, status="analyzing")
+
+
+@router.get("/notifications/stream")
+async def notification_stream(
+    last_event_id: str | None = Header(default=None, alias="Last-Event-ID"),
+    _user: dict = Depends(get_current_user),
+) -> StreamingResponse:
+    return StreamingResponse(
+        iter_sse(parse_last_event_id(last_event_id)),
+        media_type="text/event-stream",
+        headers=_SSE_HEADERS,
+    )
+
+
+@router.post("/notifications/kpi-scan")
+def kpi_scan(body: KpiScan, _user: dict = Depends(get_current_user)) -> dict:
+    try:
+        records = scan_kpi_thresholds(
+            body.denial_rate_by_location,
+            body.no_show_rate_by_location,
+        )
+    except KpiRejected as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=_KPI_MESSAGES.get(exc.code, _KPI_MESSAGES["rate"]),
+        ) from None
+    return {"alerts": [record["data"] for record in records]}
 
 
 @router.get("/tickets", response_model=TicketList)

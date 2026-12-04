@@ -1,6 +1,7 @@
 import {
   calculateDenialRate,
   calculateNoShowCost,
+  denialRateByLocation,
   denialRateByPayer,
   flagHighDenialPayers,
   flagHighNoShowLocations,
@@ -20,6 +21,7 @@ import {
 export interface Milestone2OpsSnapshot {
   denialRatePercent: number;
   denialRateByPayer: Record<string, number>;
+  denialRateByLocation: Record<string, number>;
   highDenialPayers: string[];
   noShowRateByLocation: Record<string, number>;
   highNoShowLocations: string[];
@@ -45,6 +47,7 @@ export function buildMilestone2OpsSnapshot(): Milestone2OpsSnapshot {
   return {
     denialRatePercent: calculateDenialRate(sampleClaims),
     denialRateByPayer: denialRateByPayer(sampleClaims),
+    denialRateByLocation: denialRateByLocation(sampleClaims),
     highDenialPayers: flagHighDenialPayers(sampleClaims),
     noShowRateByLocation: noShowRateByLocation(sampleAppointments),
     highNoShowLocations: flagHighNoShowLocations(sampleAppointments),

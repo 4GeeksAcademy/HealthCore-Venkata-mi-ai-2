@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ErrorActions } from "@/components/async/ErrorActions";
+import { useNotificationStream } from "@/components/notifications/useNotificationStream";
 import { ApiError, authedFetch } from "@/lib/authed-fetch";
+import { insertTicket } from "@/lib/sse-notifications";
 
 type Evaluation = {
   overall_pass?: boolean;
@@ -176,6 +178,15 @@ export default function RfpIntakePage() {
       setPageLoading(false);
     }
   }, [loadTickets]);
+
+  const onLiveTicket = useCallback((ticket: TicketSummary) => {
+    setTickets((current) => insertTicket(current, ticket));
+  }, []);
+
+  const live = useNotificationStream({
+    onTicket: onLiveTicket,
+    recoverTickets: loadTickets,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -353,7 +364,8 @@ export default function RfpIntakePage() {
           <p className="eyebrow">HealthCore Digital · Revenue Cycle</p>
           <h1>RFP intake</h1>
           <p>
-            Upload an institutional PDF. After intake, Revenue Cycle can draft a
+            Upload an institutional PDF. A new ticket appears on this screen as
+            soon as it is registered. After intake, Revenue Cycle can draft a
             pricing section, and each department owner can sign off before the
             final proposal is assembled.
           </p>
@@ -400,6 +412,30 @@ export default function RfpIntakePage() {
                   <ErrorActions onRetry={() => setUploadError(null)} retryLabel="Dismiss" />
                 </div>
               ) : null}
+            </section>
+
+            <section className="section-card" aria-live="polite">
+              <h2>Live notices</h2>
+              {live.status === "connecting" ? <p className="muted-text">Connecting to live notices…</p> : null}
+              {live.status === "live" ? <p className="muted-text">New proposal tickets appear here without a refresh.</p> : null}
+              {live.status === "reconnecting" ? <p className="muted-text">Reconnecting… missed tickets are loaded again when the connection returns.</p> : null}
+              {live.status === "error" ? (
+                <div role="alert">
+                  <p>{live.error ?? "Live notices are unavailable."}</p>
+                  <ErrorActions onRetry={live.retry} />
+                </div>
+              ) : null}
+              {live.notices.map((notice) => (
+                <p className="rfp-live-notice" key={notice.ticket_id}>
+                  New proposal ticket {notice.ticket_id} needs processing. Status: {notice.status || "analyzing"}.
+                  {notice.client_name ? ` Client: ${notice.client_name}.` : ""}
+                </p>
+              ))}
+              {live.alerts.map((alert) => (
+                <p className="rfp-kpi-alert" key={alert.id}>
+                  {alert.location_id}: {alert.kpi === "denial_rate" ? "billing denial rate" : "no-show rate"} is {alert.value}% (limit {alert.threshold}%).
+                </p>
+              ))}
             </section>
 
             <section className="section-card">

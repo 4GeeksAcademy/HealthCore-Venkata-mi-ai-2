@@ -1,12 +1,18 @@
 # HealthCore — Progress
 
 **Last updated:** 2026-12-03  
-**Latest stamped plan:** [HC-MS9-PLAN-134](./plans/HC-MS9-PLAN-134-20261203-rfp-approval-reeval.md) (`implemented`, MS9, docs)  
-**Prior plan stamp:** [HC-MS9-PLAN-133](./plans/HC-MS9-PLAN-133-20261203-rfp-approval-eval-save.md) (`implemented`, MS9, docs)  
-**Prior completed stamp:** [HC-MS9-PLAN-132](./plans/HC-MS9-PLAN-132-20261203-rfp-approval-impl.md) (`implemented`, MS9, implementation)  
+**Latest stamped plan:** [HC-MS10-PLAN-137](./plans/HC-MS10-PLAN-137-20261203-sse-notifications-eval-save.md) (`implemented`, MS10, docs)  
+**Prior plan stamp:** [HC-MS10-PLAN-136](./plans/HC-MS10-PLAN-136-20261203-sse-notifications-impl.md) (`implemented`, MS10, implementation)  
+**Prior completed stamp:** [HC-MS10-PLAN-135](./plans/HC-MS10-PLAN-135-20261203-sse-notifications-plan.md) (`planned`, MS10, planning)  
 **Latest milestone eval:** [MS5_Project_Eval](./evaluations/MS5_Project_Eval.md) (`complete` — official rubric **8/8 Pass**, re-run 2026-09-11 ORM-first)
 
 ## Today’s update (2026-12-03)
+
+**SSE notifications eval save (PLAN-137):** Human approved. Official rubric **6/6 Pass**: [Results/SseNotifications-20261203.md](./evaluations/Results/SseNotifications-20261203.md). Does not close MS10. The human commits.
+
+**SSE notifications (PLAN-135 plan, PLAN-136 implementation):** A new proposal ticket is pushed to the RFP screen when it is stored as `analyzing`. The same JWT stream can also send `kpi_threshold_alert` when a location denial rate is above 10 percent or a no-show rate is above 25 percent. API pytest for notifications and RFP routes **15 passed**. The backoffice page was not clicked (`node_modules` is not installed). Human approved the rubric under PLAN-137. Does not close MS10.
+
+**SSE notifications plan (PLAN-135):** Revenue Cycle should see a new proposal ticket without refreshing. The stream is JWT-protected SSE on the existing API. `rfp_ticket_created` fires when a ticket is stored as `analyzing`. The optional alert is `kpi_threshold_alert` when a location denial rate is above 10 percent or a no-show rate is above 25 percent. Results stay in chat until the human approves them. Does not close MS10.
 
 **RFP approval re-check (PLAN-134):** The local briefing file matches the last commit. No approval implementation file was edited. Part 3 pytest re-run **13 passed in 4.26s**. Official rubric stays **12/12 Pass**: [Results/RfpApproval-20261203.md](./evaluations/Results/RfpApproval-20261203.md). Does not close MS9.
 
@@ -198,6 +204,7 @@
 
 | Area | Status |
 |------|--------|
+| SSE notifications (Part 1) | **Implemented** (PLAN-135–136) — JWT SSE for `rfp_ticket_created` and optional `kpi_threshold_alert`; eval → [Results/SseNotifications-20261203.md](./evaluations/Results/SseNotifications-20261203.md) (**6/6 Pass**). Does not close MS10. |
 | RFP approval (Part 3) | **Implemented** (PLAN-131–132) — per-department interrupt, briefing arbitration, final document on `done`; eval → [Results/RfpApproval-20261203.md](./evaluations/Results/RfpApproval-20261203.md) (**12/12 Pass**). Does not close MS9. |
 | RFP response (Part 2) | **Implemented** (PLAN-128–129) — department drafts, parallel evaluation, iteration limit, `needs_human_review`; eval → [Results/RfpResponse-20261118.md](./evaluations/Results/RfpResponse-20261118.md) (**9/9 Pass**). Does not close MS9. |
 | RFP intake (Part 1) | **Implemented** (PLAN-125–126) — `/rfp` upload, dedicated `rfp_intake` graph, SQLModel tickets; eval → [Results/RfpIntake-20261116.md](./evaluations/Results/RfpIntake-20261116.md) (**12/12 Pass**). Does not close MS9. |
